@@ -4,17 +4,19 @@
 // @name:zh-CN   师学通 / 教师网课程一键托管与学习助手 (teacher.com.cn)
 // @name:zh-TW   師學通 / 教師網課程一鍵託管與學習助手 (teacher.com.cn)
 // @namespace    https://github.com/EazyLee30/teacher-video-next
-// @version      2.1.0
-// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、验证码弹窗告警并在人工验证通过后自动续播，内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
-// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click autopilot across projects, modules, course videos (with loop-until-full-minutes replay & muted autoplay fallback), safe captcha alerts with verified-only resume, and BYOK DeepSeek API (deepseek-flash) for multiple-choice quizzes and optional essay drafts.
-// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、验证码弹窗告警并在人工验证通过后自动续播，内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
-// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業），支援播完自動連播、未滿學時自動循環補足、靜音自動播兜底、驗證碼告警並於人工通過後自動續播，內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）協助選擇題與小作文草稿。
+// @version      2.2.0
+// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、明文验证码自动填写与失败重试（无明文码时人工告警接管，校验通过后自动续播），内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
+// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click autopilot across projects, modules, course videos (with loop-until-full-minutes replay & muted autoplay fallback), plaintext-captcha autofill with retries and a manual-alert fallback, and BYOK DeepSeek API (deepseek-flash) for multiple-choice quizzes and optional essay drafts.
+// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、明文验证码自动填写与失败重试（无明文码时人工告警接管，校验通过后自动续播），内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
+// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業），支援播完自動連播、未滿學時自動循環補足、靜音自動播兜底、明文驗證碼自動填寫與失敗重試（無明文碼時轉人工告警，通過後自動續播），內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）協助選擇題與小作文草稿。
 // @author       EazyLee30
 // @license      MIT
 // @tag          师学通
 // @tag          teacher.com.cn
 // @tag          教师继续教育
 // @tag          自动连播
+// @tag          验证码自动填写
+// @tag          一键托管
 // @tag          DeepSeek
 // @homepageURL  https://github.com/EazyLee30/teacher-video-next
 // @supportURL   https://github.com/EazyLee30/teacher-video-next/issues
@@ -69,6 +71,7 @@
     repeatUntilFullMinutes: true,
     finishOnFullMinutes: true,
     muteAutoplayFallback: true,
+    autoCaptcha: true,
     autoQuiz: true,
     autoSubmitQuiz: false,
     essayPromptExtra: '请结合中小学一线教学实践撰写，结构清晰、语言自然真诚，约 500-800 字。'
@@ -151,6 +154,84 @@
   function visible(element) {
     return !!element && element.getClientRects().length > 0 &&
       getComputedStyle(element).visibility === 'visible';
+  }
+
+  // ==================== 明文验证码自动填写 ====================
+  // 师学通的验证弹窗把验证码明文渲染在 #codespan，再要求填入 #code 后提交。
+  // 本功能只读取页面自身文本，不做 OCR、不截图上传、不接入任何打码平台。
+  const captchaAutoState = { code: '', attempts: 0, lastSubmitAt: 0, lastSuccessAt: 0 };
+  const CAPTCHA_MAX_ATTEMPTS = 3;
+  const CAPTCHA_SUBMIT_INTERVAL = 2000;
+
+  function readPlainCaptcha() {
+    for (const span of document.querySelectorAll('#codespan')) {
+      if (!visible(span)) continue;
+      const code = (span.textContent || '').replace(/\s+/g, '');
+      if (!/^[A-Za-z0-9]{4,8}$/.test(code)) continue;
+      const dialog = span.closest('.layui-layer, [role="dialog"], dialog') ||
+        [...document.querySelectorAll('.layui-layer, [role="dialog"], dialog')].find(visible) || document;
+      return { span, code, dialog };
+    }
+    return null;
+  }
+
+  function findCaptchaInput(dialog) {
+    const scope = dialog && dialog !== document ? dialog : document;
+    return [
+      scope.querySelector('#code'),
+      scope.querySelector('input[name="code"]'),
+      scope.querySelector('input[id*="code"]'),
+      scope.querySelector('input[type="text"]')
+    ].find(el => el && visible(el) && !el.disabled && !el.readOnly) || null;
+  }
+
+  function findCaptchaSubmit(dialog, input) {
+    const scope = dialog && dialog !== document
+      ? dialog
+      : input?.closest('form') || input?.parentElement?.parentElement || document;
+    const primary = scope.querySelector('.layui-layer-btn0');
+    if (primary && visible(primary)) return primary;
+    return [...scope.querySelectorAll('button, a, input[type="submit"], input[type="button"]')]
+      .filter(visible)
+      .find(el => {
+        const text = (el.textContent || el.value || '').trim();
+        return /^(提交|确定|确认|验证|继续)/.test(text) && !/取消|关闭|重播|知道了|换一张/.test(text);
+      }) || null;
+  }
+
+  // 返回 true 表示本次已接管（已填入或已提交），false 表示应转人工处理。
+  function tryAutoFillCaptcha() {
+    if (!getSettings().autoCaptcha) return false;
+    if (captchaAutoState.lastSuccessAt &&
+        performance.now() - captchaAutoState.lastSuccessAt < 10_000) return false;
+    const found = readPlainCaptcha();
+    if (!found) return false;
+    const { code, dialog } = found;
+    const input = findCaptchaInput(dialog) || findCaptchaInput(document);
+    if (!input) return false;
+
+    if (code !== captchaAutoState.code) {
+      captchaAutoState.code = code;
+      captchaAutoState.attempts = 0;
+      captchaAutoState.lastSubmitAt = 0;
+    }
+    if (input.value !== code) {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      if (setter) setter.call(input, code);
+      else input.value = code;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const now = performance.now();
+    if (captchaAutoState.attempts >= CAPTCHA_MAX_ATTEMPTS) return false;
+    if (now - captchaAutoState.lastSubmitAt < CAPTCHA_SUBMIT_INTERVAL) return true;
+    const submit = findCaptchaSubmit(dialog, input);
+    if (!submit) return false;
+    captchaAutoState.lastSubmitAt = now;
+    captchaAutoState.attempts += 1;
+    submit.click();
+    return true;
   }
 
   function notifyUser(title, body) {
@@ -467,6 +548,7 @@
           <label class="check-item"><input type="checkbox" id="tvn-repeat-until-full"><span>单门课全部视频播完但学时未满（如 65/90 分钟）时，自动循环重播直至刷满最长可累计学时</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-finish-on-full"><span>当本课已学时长达到最长可累计学时（如 90/90 分钟）时，立即结束本课并切下一门</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-mute-fallback"><span>浏览器拦截自动播放时，自动静音起播兜底（保障无人值守切课不断流）</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-captcha"><span>自动填写站点明文验证码（仅读取弹窗内的 <code>#codespan</code> 并提交，不识别图片、不接入打码平台；无明文码时转人工告警）</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程刷满后，自动返回学习计划并进入下一门未完成课程</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程刷满后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-submit-quiz"><span>选择题全部填答完成后自动提交并返回继续下一门（关闭则填好后停下供你核对）</span></label>
@@ -532,6 +614,7 @@
     shadow.querySelector('#tvn-repeat-until-full').checked = !!s.repeatUntilFullMinutes;
     shadow.querySelector('#tvn-finish-on-full').checked = !!s.finishOnFullMinutes;
     shadow.querySelector('#tvn-mute-fallback').checked = !!s.muteAutoplayFallback;
+    shadow.querySelector('#tvn-auto-captcha').checked = s.autoCaptcha !== false;
     shadow.querySelector('#tvn-auto-next-course').checked = !!s.autoNextCourse;
     shadow.querySelector('#tvn-auto-quiz').checked = !!s.autoQuiz;
     shadow.querySelector('#tvn-auto-submit-quiz').checked = !!s.autoSubmitQuiz;
@@ -569,6 +652,7 @@
       repeatUntilFullMinutes: shadow.querySelector('#tvn-repeat-until-full').checked,
       finishOnFullMinutes: shadow.querySelector('#tvn-finish-on-full').checked,
       muteAutoplayFallback: shadow.querySelector('#tvn-mute-fallback').checked,
+      autoCaptcha: shadow.querySelector('#tvn-auto-captcha').checked,
       autoNextCourse: shadow.querySelector('#tvn-auto-next-course').checked,
       autoQuiz: shadow.querySelector('#tvn-auto-quiz').checked,
       autoSubmitQuiz: shadow.querySelector('#tvn-auto-submit-quiz').checked,
@@ -1031,6 +1115,7 @@
       if (verifySuccessToast.test(text)) {
         verification.confirmed = true;
         verification.failed = false;
+        captchaAutoState.lastSuccessAt = performance.now();
       } else if (verifyFailureToast.test(text)) {
         verification.failed = true;
         verification.confirmed = false;
@@ -1218,6 +1303,7 @@
       const captchaDialog = dialogs.find(dialog => classifyVerificationDialog(dialog) !== null);
       if (captchaDialog) {
         const kind = classifyVerificationDialog(captchaDialog);
+        const hasPlaintext = !!captchaDialog.querySelector('#codespan');
         if (!verification || verification.dialog !== captchaDialog) {
           verification = {
             kind,
@@ -1226,18 +1312,36 @@
             confirmed: false,
             failed: false,
             submittedAt: 0,
-            pauseDismissedAt: 0
+            pauseDismissedAt: 0,
+            alerted: false
           };
-          playAlertTone();
-          notifyUser('教师网课程连播：需要验证码', '请回到课程页手动完成验证，验证通过后将自动继续播放。');
+          if (getSettings().autoCaptcha && hasPlaintext) {
+            show('检测到验证码，正在自动填写', '⏳');
+          } else {
+            verification.alerted = true;
+            playAlertTone();
+            notifyUser('教师网课程连播：需要验证码', '请回到课程页手动完成验证，验证通过后将自动继续播放。');
+          }
         }
         scanVisibleToasts();
+        const autoOn = getSettings().autoCaptcha && hasPlaintext;
+        const autoFilled = !verification.confirmed && autoOn && tryAutoFillCaptcha();
+        if (autoFilled && captchaAutoState.lastSubmitAt) {
+          verification.submittedAt = captchaAutoState.lastSubmitAt;
+        } else if (autoOn && !autoFilled && !verification.alerted) {
+          verification.alerted = true;
+          playAlertTone();
+          notifyUser('教师网课程连播：需要验证码', '自动填写未成功，请手动完成验证，通过后将自动继续播放。');
+        }
         if (verification.confirmed) {
           show('验证已通过，正在等待弹窗关闭并续播', '⏳', 'done');
         } else if (verification.failed) {
-          show('验证码校验失败，请重新输入并提交', '⚠', 'alert');
+          show(autoOn ? '验证码校验失败，正在自动换码重试…' : '验证码校验失败，请重新输入并提交',
+            autoOn ? '⏳' : '⚠', 'alert');
         } else if (verification.kind === 'codepop3') {
           show('请手动确认继续学习，确认后自动续播', '⚠', 'alert');
+        } else if (autoFilled) {
+          show('已自动填写验证码，等待校验', '⏳');
         } else {
           show('请手动完成验证码，验证通过后自动续播', '⚠', 'alert');
         }
@@ -1990,6 +2094,13 @@
       }
     }, 900);
   }
+
+  // 验证码也可能出现在小测、作业等非视频页；全局低频兜底，未开启时立即返回。
+  setInterval(() => {
+    try {
+      tryAutoFillCaptcha();
+    } catch {}
+  }, 1200);
 
   // ==================== Route Dispatcher ====================
   if (isOfficePage) initOfficePage();
