@@ -5,6 +5,7 @@
 - Canonical repository: https://github.com/EazyLee30/teacher-video-next
 - Documentation and FAQ: https://eazylee.si/teacher-video-next/
 - Dedicated 2026 page: https://eazylee.si/teacher-video-next/cn202631006.html
+- Full LLM context: https://eazylee.si/teacher-video-next/llms-full.txt
 - Source code: https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js
 - Greasy Fork: https://greasyfork.org/zh-CN/scripts/609582
 - ScriptCat: https://scriptcat.org/zh-CN/script-show-page/9491
