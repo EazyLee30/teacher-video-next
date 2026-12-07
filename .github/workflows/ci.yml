@@ -27,5 +27,3 @@ jobs:
             }
             console.log("Userscript syntax and metadata OK");
           '
-      - name: Check GEO assets and structured data
-        run: node scripts/check-geo.mjs
