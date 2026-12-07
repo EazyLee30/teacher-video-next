@@ -4,11 +4,11 @@
 // @name:zh-CN   师学通 / 教师网课程一键托管与学习助手 (teacher.com.cn)
 // @name:zh-TW   師學通 / 教師網課程一鍵託管與學習助手 (teacher.com.cn)
 // @namespace    https://github.com/EazyLee30/teacher-video-next
-// @version      2.2.0
-// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、明文验证码自动填写与失败重试（无明文码时人工告警接管，校验通过后自动续播），内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
-// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click autopilot across projects, modules, course videos (with loop-until-full-minutes replay & muted autoplay fallback), plaintext-captcha autofill with retries and a manual-alert fallback, and BYOK DeepSeek API (deepseek-flash) for multiple-choice quizzes and optional essay drafts.
-// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、明文验证码自动填写与失败重试（无明文码时人工告警接管，校验通过后自动续播），内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
-// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業），支援播完自動連播、未滿學時自動循環補足、靜音自動播兜底、明文驗證碼自動填寫與失敗重試（無明文碼時轉人工告警，通過後自動續播），內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）協助選擇題與小作文草稿。
+// @version      2.3.0
+// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
+// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click full autopilot across projects, modules, course videos (loop-until-full-minutes replay & muted autoplay fallback), plaintext-captcha autofill with retries, automatic quiz answering/submission, and automatic essay generation/submission via BYOK DeepSeek (deepseek-flash). Pauses only when no plaintext captcha exists or no API key is configured.
+// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
+// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業）。全自動模式點擊後無需再操作：自動連播、未滿學時循環補學、靜音兜底、明文驗證碼自動填寫與重試、小測自動作答提交、研修作業自動產生提交；僅無明文驗證碼或未設定 DeepSeek Key 時暫停提醒。內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）。
 // @author       EazyLee30
 // @license      MIT
 // @tag          师学通
@@ -74,11 +74,13 @@
     autoCaptcha: true,
     autoQuiz: true,
     autoSubmitQuiz: false,
+    autoEssaySubmit: false,
     essayPromptExtra: '请结合中小学一线教学实践撰写，结构清晰、语言自然真诚，约 500-800 字。'
   };
 
   const DEFAULT_QUEUE = {
     active: false,
+    fullAuto: false,
     scope: 'course', // 'all' | 'module' | 'course'
     officeUrl: '',
     modules: [],
@@ -129,6 +131,20 @@
     const next = { ...getSettings(), ...patch };
     storeSet(SETTINGS_KEY, next);
     return next;
+  }
+
+  // 一键托管 / 全自动模式：所有安全保底开关一次性打开。
+  function enableFullAutoSettings() {
+    saveSettings({
+      repeatUntilFullMinutes: true,
+      finishOnFullMinutes: true,
+      muteAutoplayFallback: true,
+      autoCaptcha: true,
+      autoNextCourse: true,
+      autoQuiz: true,
+      autoSubmitQuiz: true,
+      autoEssaySubmit: true
+    });
   }
 
   function getQueue() {
@@ -232,6 +248,25 @@
     captchaAutoState.attempts += 1;
     submit.click();
     return true;
+  }
+
+  // 全自动模式：自动点掉“提交/确定/继续”这类确认弹窗。
+  function clickVisibleConfirmDialog() {
+    const dialogs = [...document.querySelectorAll('.layui-layer, [role="dialog"], dialog[open]')]
+      .filter(dialog => visible(dialog) && !dialog.matches('.layui-layer-msg'));
+    for (const dialog of dialogs) {
+      const control = [...dialog.querySelectorAll('.layui-layer-btn a, button, input[type="button"], input[type="submit"]')]
+        .filter(visible)
+        .find(el => {
+          const text = (el.textContent || el.value || '').trim();
+          return /^(确定|确认|提交|继续|是)/.test(text) && !/取消|关闭/.test(text);
+        });
+      if (control) {
+        control.click();
+        return true;
+      }
+    }
+    return false;
   }
 
   function notifyUser(title, body) {
@@ -497,7 +532,7 @@
     </style>
     <div class="panel" data-tone="">
       <button type="button" id="tvn-primary" aria-pressed="false">开启连播</button>
-      <button type="button" id="tvn-autopilot" class="success" title="一键托管：自动顺序刷课、未满学时循环补学、自动切下一门与 DeepSeek 小测">一键托管</button>
+      <button type="button" id="tvn-autopilot" class="success" title="一键托管（全自动）：点击后自动刷课、小测与作业，直到全部结束；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒">🚀 一键托管</button>
       <button type="button" id="tvn-extra" class="secondary" style="display:none"></button>
       <button type="button" id="tvn-settings" class="secondary" title="配置 DeepSeek API 与自动学习选项">⚙ DeepSeek</button>
       <span role="status" id="tvn-status"></span>
@@ -552,6 +587,7 @@
           <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程刷满后，自动返回学习计划并进入下一门未完成课程</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程刷满后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-submit-quiz"><span>选择题全部填答完成后自动提交并返回继续下一门（关闭则填好后停下供你核对）</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-essay-submit"><span>研修作业自动生成并提交（一键托管默认开启；需要 DeepSeek API Key，提交前不再人工确认）</span></label>
         </div>
         <div class="field">
           <label for="tvn-essay-extra">小作文默认提示要求（可按学科微调）</label>
@@ -618,6 +654,7 @@
     shadow.querySelector('#tvn-auto-next-course').checked = !!s.autoNextCourse;
     shadow.querySelector('#tvn-auto-quiz').checked = !!s.autoQuiz;
     shadow.querySelector('#tvn-auto-submit-quiz').checked = !!s.autoSubmitQuiz;
+    shadow.querySelector('#tvn-auto-essay-submit').checked = !!s.autoEssaySubmit;
     shadow.querySelector('#tvn-essay-extra').value = s.essayPromptExtra || DEFAULT_SETTINGS.essayPromptExtra;
     onSettingsSavedCallback = onSaved;
     setSettingsNotice(noticeText ? 'info' : '', noticeText);
@@ -656,6 +693,7 @@
       autoNextCourse: shadow.querySelector('#tvn-auto-next-course').checked,
       autoQuiz: shadow.querySelector('#tvn-auto-quiz').checked,
       autoSubmitQuiz: shadow.querySelector('#tvn-auto-submit-quiz').checked,
+      autoEssaySubmit: shadow.querySelector('#tvn-auto-essay-submit').checked,
       essayPromptExtra: shadow.querySelector('#tvn-essay-extra').value.trim() || DEFAULT_SETTINGS.essayPromptExtra
     });
     setSettingsNotice('ok', '设置已保存到本机油猴存储');
@@ -719,25 +757,13 @@
     const launchModule = target => {
       const found = scanModules().find(m => m.id === target.id || m.title === target.title);
       if (!found) {
-        saveQueue({ active: false });
+        saveQueue({ active: false, fullAuto: false });
         syncAutopilotUi(false);
         showStatus('未找到待学习的模块入口，已暂停', { prefix: '⚠', tone: 'alert', syncTitle: true });
         return;
       }
-      showStatus(`正在进入：${found.title.slice(0, 18)}...`, { prefix: '▶', syncTitle: true });
+      showStatus(`全自动 · 正在进入：${found.title.slice(0, 18)}...`, { prefix: '▶', syncTitle: true });
       found.el.click();
-    };
-
-    const enableAutopilotSettings = () => {
-      const cur = getSettings();
-      saveSettings({
-        repeatUntilFullMinutes: true,
-        finishOnFullMinutes: true,
-        muteAutoplayFallback: true,
-        autoNextCourse: true,
-        autoQuiz: true,
-        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
-      });
     };
 
     const openModulePicker = () => {
@@ -751,7 +777,7 @@
           <h2 class="modal-title">选择要顺序托管的项目模块</h2>
           <button type="button" class="modal-close" id="tvn-pick-close">×</button>
         </div>
-        <div class="hint" style="margin-bottom:10px">开启后将自动顺序刷完每个模块的所有视频（学时不满自动循环重播至满学时），自动进入随堂小测（DeepSeek 辅助），遇到验证码或小作文时及时提醒你处理。</div>
+        <div class="hint" style="margin-bottom:10px">全自动：自动顺序刷完每个模块的所有视频（学时不满自动循环重播至满学时），自动进入随堂小测并提交，自动生成并提交研修作业。无明文验证码、未配置 DeepSeek Key 或平台要求人工确认时会暂停并提醒。</div>
         <div class="module-list">
           ${mods.map((m, i) => `
             <label class="module-row">
@@ -769,7 +795,7 @@
       customBody.querySelector('#tvn-pick-cancel').onclick = close;
       customBody.querySelector('#tvn-pick-start').onclick = () => {
         requestNotifyPermission();
-        enableAutopilotSettings();
+        enableFullAutoSettings();
         const picked = [...customBody.querySelectorAll('input[type="checkbox"]:checked')]
           .map(cb => mods[Number(cb.dataset.idx)])
           .filter(Boolean)
@@ -780,6 +806,7 @@
         close();
         saveQueue({
           active: true,
+          fullAuto: true,
           scope: 'all',
           officeUrl: location.href,
           modules: picked,
@@ -799,14 +826,14 @@
 
     autopilotBtn.addEventListener('click', () => {
       const q = getQueue();
-      if (q.active && q.scope === 'all') {
-        saveQueue({ active: false });
+      if (q.active) {
+        saveQueue({ active: false, fullAuto: false });
         syncAutopilotUi(false);
         showStatus('已停止全项目一键托管', { prefix: '', syncTitle: true });
         return;
       }
       requestNotifyPermission();
-      enableAutopilotSettings();
+      enableFullAutoSettings();
       const mods = scanModules();
       if (!mods.length) {
         showStatus('项目列表尚未加载完成，请稍后再试', { tone: 'alert' });
@@ -817,6 +844,7 @@
       }));
       saveQueue({
         active: true,
+        fullAuto: true,
         scope: 'all',
         officeUrl: location.href,
         modules: list,
@@ -842,15 +870,15 @@
       if (q.active && q.scope === 'all' && q.modules.length) {
         const nextIdx = q.modules.findIndex(m => !m.done);
         if (nextIdx === -1) {
-          saveQueue({ active: false });
+          saveQueue({ active: false, fullAuto: false });
           syncAutopilotUi(false);
-          showStatus('所有选中项目模块均已完成', { prefix: '✓', tone: 'done', syncTitle: true });
-          notifyUser('教师网学习助手', '所有选中的项目模块已全部完成！');
+          showStatus('全自动完成：所有选中项目模块均已完成', { prefix: '✓', tone: 'done', syncTitle: true });
+          notifyUser('教师网学习助手', '全自动托管结束：所有选中的项目模块已全部完成！');
           return;
         }
         saveQueue({ currentModuleIndex: nextIdx });
         syncAutopilotUi(true);
-        showStatus(`托管中 · 即将进入下一模块 (${nextIdx + 1}/${q.modules.length})...`, { prefix: '▶', syncTitle: true });
+        showStatus(`全自动 · 即将进入下一模块 (${nextIdx + 1}/${q.modules.length})...`, { prefix: '▶', syncTitle: true });
         setTimeout(() => {
           if (getQueue().active) launchModule(q.modules[nextIdx]);
         }, 1200);
@@ -913,7 +941,7 @@
       const nextCourse = courses.find(c => !c.done && !q.completedCourses.includes(c.key));
       if (nextCourse) {
         const doneCount = courses.filter(c => c.done || q.completedCourses.includes(c.key)).length;
-        showStatus(`托管中 · 正在进入课程 (${doneCount + 1}/${courses.length})：${nextCourse.title.slice(0, 14)}`, {
+        showStatus(`全自动 · 正在进入课程 (${doneCount + 1}/${courses.length})：${nextCourse.title.slice(0, 14)}`, {
           prefix: '▶',
           syncTitle: true
         });
@@ -925,7 +953,7 @@
 
       const nextActivity = activities.find(a => !a.done && !q.completedActivities.includes(a.key));
       if (nextActivity) {
-        showStatus(`视频课已完成，正在前往作业：${nextActivity.title.slice(0, 14)}`, {
+        showStatus(`全自动 · 视频课已完成，正在前往作业：${nextActivity.title.slice(0, 14)}`, {
           prefix: '▶',
           syncTitle: true
         });
@@ -949,38 +977,31 @@
           active: hasMore
         });
         if (hasMore && q.officeUrl) {
-          showStatus('本模块已完成，正在返回办公室切换下一模块...', { prefix: '✓', tone: 'done', syncTitle: true });
+          showStatus('全自动 · 本模块已完成，正在返回办公室切换下一模块...', { prefix: '✓', tone: 'done', syncTitle: true });
           setTimeout(() => { location.href = q.officeUrl; }, 1500);
           return;
         }
       }
 
-      saveQueue({ active: false });
+      saveQueue({ active: false, fullAuto: false });
       syncAutopilotUi(false);
-      showStatus('本模块所有课程与活动已全部处理完成', { prefix: '✓', tone: 'done', syncTitle: true });
-      notifyUser('教师网学习助手', '当前学习模块的所有课程与活动已完成！');
+      showStatus('全自动完成：本模块所有课程与活动已全部处理完成', { prefix: '✓', tone: 'done', syncTitle: true });
+      notifyUser('教师网学习助手', '全自动托管结束：当前学习模块的所有课程与活动已完成！');
     };
 
     autopilotBtn.addEventListener('click', () => {
       const q = getQueue();
       if (q.active) {
-        saveQueue({ active: false });
+        saveQueue({ active: false, fullAuto: false });
         syncAutopilotUi(false);
         showStatus('已停止模块一键托管', { prefix: '', syncTitle: true });
         return;
       }
       requestNotifyPermission();
-      const cur = getSettings();
-      saveSettings({
-        repeatUntilFullMinutes: true,
-        finishOnFullMinutes: true,
-        muteAutoplayFallback: true,
-        autoNextCourse: true,
-        autoQuiz: true,
-        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
-      });
+      enableFullAutoSettings();
       saveQueue({
         active: true,
+        fullAuto: true,
         scope: q.scope === 'all' && q.modules.length ? 'all' : 'module',
         planUrl: location.href
       });
@@ -1034,6 +1055,7 @@
     let replayCycles = 0;
     let nativeAutoplay = false;
     let initialSelection = false;
+    let lastAutoResumeAt = 0;
 
     const syncVideoAutopilotUi = () => {
       const active = getQueue().active;
@@ -1110,6 +1132,17 @@
         visible(buttons[0]);
     }
 
+    // 全自动托管时自动关掉“视频暂停 / 停止计时 / 继续学习”等单按钮提示。
+    function isAutoDismissibleNotice(dialog) {
+      if (!dialog || !dialog.matches('.layui-layer')) return false;
+      const text = (dialog.textContent || '').replace(/\s+/g, ' ');
+      if (!/视频暂停|停止计时|继续学习/.test(text)) return false;
+      const button = dialog.querySelector('.layui-layer-btn a.layui-layer-btn0') ||
+        dialog.querySelector('.layui-layer-btn0');
+      return !!button && visible(button) &&
+        /^(ok|我知道了|确定|继续)/i.test(button.textContent.trim());
+    }
+
     function inspectToastText(text) {
       if (!verification || !text) return;
       if (verifySuccessToast.test(text)) {
@@ -1163,7 +1196,7 @@
       selection = null;
       verification = null;
       quizTransition = null;
-      if (stopQueue) saveQueue({ active: false });
+      if (stopQueue) saveQueue({ active: false, fullAuto: false });
       primaryBtn.textContent = '开启连播';
       primaryBtn.setAttribute('aria-pressed', 'false');
       syncVideoAutopilotUi();
@@ -1372,7 +1405,8 @@
           return;
         }
 
-        if (dialogs.length > 0) {
+        if (dialogs.length > 0 &&
+            !(getQueue().active && isAutoDismissibleNotice(dialogs[0]))) {
           stop('请先处理页面提示，再开启连播', { alert: true });
           return;
         }
@@ -1399,6 +1433,26 @@
             confirmation.click();
           } else if (performance.now() - playback.confirmedAt > 5000) {
             stop('请确认视频播放完成，再开启连播', { alert: true });
+          }
+        } else if (getQueue().active && isAutoDismissibleNotice(dialog)) {
+          const dismissButton = dialog.querySelector('.layui-layer-btn0');
+          const dismissedAt = Number(dialog.dataset.tvnAutoDismissedAt || 0);
+          if (!dismissedAt) {
+            dialog.dataset.tvnAutoDismissedAt = String(performance.now());
+            dismissButton.click();
+            if (playback) playback.attempted = false;
+            show('已自动关闭提示并继续播放', '▶');
+            setTimeout(() => {
+              const resumed = [...document.querySelectorAll(videoSelector)].find(visible);
+              if (resumed && resumed.paused && !resumed.ended) {
+                resumed.play().catch(() => {
+                  resumed.muted = true;
+                  resumed.play().catch(() => {});
+                });
+              }
+            }, 700);
+          } else if (performance.now() - dismissedAt > 5000) {
+            stop('提示未能自动关闭，请手动处理后再继续', { alert: true });
           }
         } else {
           stop('请先处理页面提示，再开启连播', { alert: true });
@@ -1501,13 +1555,24 @@
           show('页面已隐藏，请保持本窗口可见以继续计时', '⚠', 'alert');
         } else if (studyProgress.tracked) {
           const curIdx = videos.indexOf(active) + 1;
-          const label = queueActive ? '托管中' : '连播已开启';
+          const label = queueActive ? (getQueue().fullAuto ? '全自动' : '托管中') : '连播已开启';
           const cycleNote = replayCycles > 0 ? ` · 补学第${replayCycles}轮` : '';
           show(`${label} · ${studyProgress.minutes}/${studyProgress.best}分钟 (${curIdx}/${videos.length}${cycleNote})`);
         } else {
-          show(queueActive ? '托管中' : '连播已开启');
+          show(queueActive ? (getQueue().fullAuto ? '全自动' : '托管中') : '连播已开启');
         }
       } else if (video.ended || playback.attempted) {
+        if (queueActive && !video.ended && getQueue().fullAuto &&
+            performance.now() - lastAutoResumeAt > 3000) {
+          lastAutoResumeAt = performance.now();
+          playback.attempted = false;
+          show('全自动 · 检测到视频暂停，正在自动继续播放');
+          video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => {});
+          });
+          return;
+        }
         show('点击播放器继续，播完后将切换', '⚠', 'alert');
       } else if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
         playback.attempted = true;
@@ -1582,18 +1647,11 @@
         return;
       }
       requestNotifyPermission();
-      const cur = getSettings();
-      saveSettings({
-        repeatUntilFullMinutes: true,
-        finishOnFullMinutes: true,
-        muteAutoplayFallback: true,
-        autoNextCourse: true,
-        autoQuiz: true,
-        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
-      });
+      enableFullAutoSettings();
       const planNavHref = document.querySelector('a[href*="intoStudentStudy"]')?.href || '';
       saveQueue({
         active: true,
+        fullAuto: true,
         scope: curQ.scope === 'all' && curQ.modules.length ? 'all' : 'module',
         planUrl: curQ.planUrl || planNavHref
       });
@@ -1641,16 +1699,30 @@
     primaryBtn.textContent = 'DeepSeek 答题';
     const syncQuizAutopilotUi = () => {
       const active = getQueue().active;
-      autopilotBtn.style.display = active ? 'inline-block' : 'none';
-      autopilotBtn.textContent = '停止托管';
-      autopilotBtn.className = 'danger';
+      autopilotBtn.style.display = 'inline-block';
+      autopilotBtn.textContent = active ? '停止托管' : '🚀 一键托管';
+      autopilotBtn.className = active ? 'danger' : 'success';
       autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
     };
     syncQuizAutopilotUi();
     autopilotBtn.addEventListener('click', () => {
-      saveQueue({ active: false });
+      const q = getQueue();
+      if (q.active) {
+        saveQueue({ active: false, fullAuto: false });
+        syncQuizAutopilotUi();
+        showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+        return;
+      }
+      requestNotifyPermission();
+      enableFullAutoSettings();
+      saveQueue({
+        active: true,
+        fullAuto: true,
+        planUrl: q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href || '',
+        returnCourseUrl: q.returnCourseUrl || ''
+      });
       syncQuizAutopilotUi();
-      showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+      solveWithDeepSeek();
     });
 
     extraBtn.style.display = 'inline-block';
@@ -1690,6 +1762,27 @@
           options
         };
       });
+    };
+
+    const submitQuiz = delay => {
+      const submitBtn = document.querySelector('.question-con input.submit, .question-con .submit');
+      if (!submitBtn) {
+        showStatus('未找到「提交答案」按钮，请手动提交', { prefix: '⚠', tone: 'alert', syncTitle: true });
+        playAlertTone();
+        return false;
+      }
+      setTimeout(() => {
+        submitBtn.click();
+        let confirmClicks = 0;
+        const confirmTimer = setInterval(() => {
+          if (clickVisibleConfirmDialog()) {
+            confirmClicks += 1;
+            if (confirmClicks >= 2) clearInterval(confirmTimer);
+          }
+        }, 600);
+        setTimeout(() => clearInterval(confirmTimer), 6000);
+      }, delay);
+      return true;
     };
 
     const solveWithDeepSeek = async () => {
@@ -1769,20 +1862,28 @@
           }
         }
 
+        const autoSubmit = getSettings().autoSubmitQuiz;
         if (answeredCount < questions.length || hasUncertain) {
-          showStatus(`已填答 ${answeredCount}/${questions.length} 题（含图片或未匹配项），请核对后手动提交`, {
-            prefix: '⚠',
-            tone: 'alert',
-            syncTitle: true
-          });
-          playAlertTone();
-          notifyUser('教师网随堂小测', `已填答 ${answeredCount}/${questions.length} 题，请核对后提交。`);
-        } else if (getSettings().autoSubmitQuiz) {
-          showStatus(`已完成全部 ${answeredCount} 题，正在自动提交...`, { prefix: '▶', tone: 'done', syncTitle: true });
-          const submitBtn = document.querySelector('.question-con input.submit, .question-con .submit');
-          if (submitBtn) {
-            setTimeout(() => submitBtn.click(), 600);
+          if (autoSubmit) {
+            showStatus(`全自动：已填答 ${answeredCount}/${questions.length} 题（含图片/未匹配项），继续提交...`, {
+              prefix: '⏳',
+              syncTitle: true
+            });
+            playAlertTone();
+            notifyUser('教师网随堂小测', `全自动模式：已填答 ${answeredCount}/${questions.length} 题，正在提交。`);
+            submitQuiz(400);
+          } else {
+            showStatus(`已填答 ${answeredCount}/${questions.length} 题（含图片或未匹配项），请核对后手动提交`, {
+              prefix: '⚠',
+              tone: 'alert',
+              syncTitle: true
+            });
+            playAlertTone();
+            notifyUser('教师网随堂小测', `已填答 ${answeredCount}/${questions.length} 题，请核对后提交。`);
           }
+        } else if (autoSubmit) {
+          showStatus(`已完成全部 ${answeredCount} 题，正在自动提交...`, { prefix: '▶', tone: 'done', syncTitle: true });
+          submitQuiz(600);
         } else {
           showStatus(`已填答全部 ${answeredCount} 题，请核对后点击「提交答案」`, {
             prefix: '✓',
@@ -1841,16 +1942,29 @@
     primaryBtn.textContent = '小作文助手';
     const syncActivityAutopilotUi = () => {
       const active = getQueue().active;
-      autopilotBtn.style.display = active ? 'inline-block' : 'none';
-      autopilotBtn.textContent = '停止托管';
-      autopilotBtn.className = 'danger';
+      autopilotBtn.style.display = 'inline-block';
+      autopilotBtn.textContent = active ? '停止托管' : '🚀 一键托管';
+      autopilotBtn.className = active ? 'danger' : 'success';
       autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
     };
     syncActivityAutopilotUi();
     autopilotBtn.addEventListener('click', () => {
-      saveQueue({ active: false });
+      const q = getQueue();
+      if (q.active) {
+        saveQueue({ active: false, fullAuto: false });
+        syncActivityAutopilotUi();
+        showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+        return;
+      }
+      requestNotifyPermission();
+      enableFullAutoSettings();
+      saveQueue({
+        active: true,
+        fullAuto: true,
+        planUrl: q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href || ''
+      });
       syncActivityAutopilotUi();
-      showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+      autoRunEssay();
     });
 
     extraBtn.style.display = 'inline-block';
@@ -1865,7 +1979,7 @@
       if (planTarget) {
         location.href = planTarget;
       } else {
-        showStatus('已标记跳过当前作业，请手动返回学习计划', { tone: 'done' });
+        showStatus(markDone ? '已标记跳过当前作业，请手动返回学习计划' : '当前作业已处理，请手动返回学习计划', { tone: 'done' });
       }
     };
 
@@ -1918,6 +2032,105 @@
         filledBody = true;
       }
       return filledBody;
+    };
+
+    const generateEssayDraft = async (pageTitle, promptText, guide) => {
+      const raw = await callDeepSeek([
+        {
+          role: 'system',
+          content: '你是中小学教师研修写作助手。请根据作业说明撰写一篇真实、自然、有教学细节的研修作业草稿。请严格返回 JSON 对象：{"title":"作业标题","content":"正文内容，用换行分段，不要使用 Markdown 标题符号或星号"}。'
+        },
+        {
+          role: 'user',
+          content: `作业名称：${pageTitle}\n作业说明：${promptText}\n补充要求：${guide || '结构清晰，结合课堂实践，约 600 字'}`
+        }
+      ], { temperature: 0.7, maxTokens: 2000 });
+      let title = pageTitle;
+      let content = raw;
+      try {
+        const obj = extractJsonBlock(raw);
+        if (obj?.title) title = String(obj.title).trim();
+        if (obj?.content) content = String(obj.content).trim();
+      } catch {}
+      return { title, content };
+    };
+
+    const waitFor = (predicate, timeout) => new Promise(resolve => {
+      const startedAt = performance.now();
+      const tick = () => {
+        let ok = false;
+        try { ok = !!predicate(); } catch {}
+        if (ok) return resolve(true);
+        if (performance.now() - startedAt >= timeout) return resolve(false);
+        setTimeout(tick, 350);
+      };
+      tick();
+    });
+
+    let autoEssayRunning = false;
+
+    const autoRunEssay = async () => {
+      if (autoEssayRunning) return;
+      const q = getQueue();
+      if (!q.active) {
+        showStatus('请先点击「一键托管」再自动生成作业', { prefix: '⚠', tone: 'alert', syncTitle: true });
+        return;
+      }
+      const settings = getSettings();
+      if (!settings.apiKey) {
+        showStatus('全自动作业需要 DeepSeek API Key，正在打开配置...', { prefix: '⚠', tone: 'alert', syncTitle: true });
+        openSettingsModal('全自动模式需要 DeepSeek API Key 生成并提交研修作业；保存后会自动继续。', saved => {
+          if (saved.apiKey) autoRunEssay();
+        });
+        return;
+      }
+
+      autoEssayRunning = true;
+      try {
+        const ready = await waitFor(() => !!getEditorHandles().submitBtn, 8000);
+        if (!ready) throw new Error('未找到作业提交按钮');
+        const { pageTitle, promptText } = readPromptSummary();
+        showStatus('全自动 · 正在生成研修作业草稿...', '⏳');
+        const { title, content } = await generateEssayDraft(pageTitle, promptText, settings.essayPromptExtra || '');
+        if (!fillPageEditor(title, content)) throw new Error('未找到富文本编辑器');
+
+        const { submitBtn } = getEditorHandles();
+        showStatus('全自动 · 作业已填入，正在提交...', '▶');
+        submitBtn.click();
+        let confirmClicks = 0;
+        const confirmTimer = setInterval(() => {
+          if (clickVisibleConfirmDialog()) {
+            confirmClicks += 1;
+            if (confirmClicks >= 2) clearInterval(confirmTimer);
+          }
+        }, 700);
+        setTimeout(() => clearInterval(confirmTimer), 7000);
+
+        const submitted = await waitFor(() => {
+          if (!document.querySelector('form#addJob')) return true;
+          return /提交成功|保存成功|操作成功|正在审核/.test(document.body.textContent || '');
+        }, 10000);
+
+        if (!submitted) {
+          showStatus('全自动 · 已点击提交但未检测到成功提示，请人工确认后再继续', {
+            prefix: '⚠', tone: 'alert', syncTitle: true
+          });
+          playAlertTone();
+          notifyUser('教师网研修作业', '自动提交后未检测到成功提示，请打开页面确认。');
+          return;
+        }
+
+        saveQueue({ completedActivities: pushUnique(getQueue().completedActivities, actKey) });
+        showStatus('全自动 · 研修作业已提交，正在返回学习计划...', { prefix: '✓', tone: 'done', syncTitle: true });
+        notifyUser('教师网学习助手', '研修作业已自动生成并提交，继续下一项。');
+        setTimeout(() => returnToPlan(false), 3000);
+      } catch (err) {
+        showStatus(`全自动作业失败：${err.message.slice(0, 60)}`, { prefix: '⚠', tone: 'alert', syncTitle: true });
+        playAlertTone();
+        notifyUser('教师网研修作业', '自动生成或提交失败，请检查 DeepSeek Key、网络或页面结构。');
+      } finally {
+        autoEssayRunning = false;
+      }
     };
 
     const openEssayChoiceModal = () => {
@@ -1999,23 +2212,7 @@
         genBtn.disabled = true;
         setMsg('info', '正在调用 DeepSeek 生成草稿，请稍候...');
         try {
-          const raw = await callDeepSeek([
-            {
-              role: 'system',
-              content: '你是中小学教师研修写作助手。请根据作业说明撰写一篇真实、自然、有教学细节的研修作业草稿。请严格返回 JSON 对象：{"title":"作业标题","content":"正文内容，用换行分段，不要使用 Markdown 标题符号或星号"}。'
-            },
-            {
-              role: 'user',
-              content: `作业名称：${pageTitle}\n作业说明：${promptText}\n补充要求：${guide || '结构清晰，结合课堂实践，约 600 字'}`
-            }
-          ], { temperature: 0.7, maxTokens: 2000 });
-          let title = pageTitle;
-          let content = raw;
-          try {
-            const obj = extractJsonBlock(raw);
-            if (obj?.title) title = String(obj.title).trim();
-            if (obj?.content) content = String(obj.content).trim();
-          } catch {}
+          const { title, content } = await generateEssayDraft(pageTitle, promptText, guide);
           customBody.querySelector('#tvn-essay-title').value = title;
           customBody.querySelector('#tvn-essay-content').value = content;
           setMsg('ok', '草稿已生成，请审核修改后再决定「填入编辑器」「存草稿」或「提交」。');
@@ -2064,6 +2261,9 @@
           submitBtn.click();
           saveQueue({ completedActivities: pushUnique(getQueue().completedActivities, actKey) });
           showStatus('已填入内容并提交作业', { prefix: '✓', tone: 'done', syncTitle: true });
+          if (getQueue().active) {
+            setTimeout(() => returnToPlan(false), 3000);
+          }
         };
       }
 
@@ -2086,12 +2286,22 @@
         }
         return;
       }
-      showStatus('待处理文本作业：请选择 DeepSeek 生成或手动粘贴', { prefix: '⚠', tone: 'alert', syncTitle: true });
       if (q.active) {
+        syncActivityAutopilotUi();
+        if (q.fullAuto && getSettings().autoEssaySubmit) {
+          autoRunEssay();
+          return;
+        }
         playAlertTone();
         notifyUser('教师网研修作业', '视频课程已完成，请选择用 DeepSeek 生成小作文草稿或自己粘贴填写。');
         openEssayChoiceModal();
+        return;
       }
+      showStatus('待处理文本作业：点「🚀 一键托管」自动生成并提交，或点「小作文助手」手动填写', {
+        prefix: '⚠',
+        tone: 'alert',
+        syncTitle: true
+      });
     }, 900);
   }
 

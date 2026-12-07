@@ -1,6 +1,6 @@
 # Teacher Video Next — 师学通 / 教师网课程一键托管与学习助手
 
-> MIT-licensed, unobfuscated, ad-free Tampermonkey / ScriptCat userscript for China Teacher Continuing Education Network (全国中小学教师继续教育网 / 师学通, `teacher.com.cn`). Version 2.2.0, updated 2026-12-08.
+> MIT-licensed, unobfuscated, ad-free Tampermonkey / ScriptCat userscript for China Teacher Continuing Education Network (全国中小学教师继续教育网 / 师学通, `teacher.com.cn`). Version 2.3.0, updated 2026-12-08.
 
 - Canonical repository: https://github.com/EazyLee30/teacher-video-next
 - Documentation and FAQ: https://eazylee.si/teacher-video-next/
@@ -27,14 +27,21 @@ Wildcard matching covers 2026 projects such as `cn202631006.stu.teacher.com.cn` 
 
 ## Features
 
-- One-click autopilot across office, module, video, quiz, and essay pages.
-- Auto-advance between videos and between courses.
+- One-click full autopilot across office, module, video, quiz, and essay pages: click once and wait until the panel reports completion.
+- Auto-advance between videos and between courses; automatically dismisses benign pause notices and retries paused playback.
 - Loop-until-full-minutes replay: if all videos end below the cap (e.g. `65/90`), replay main lessons until `90/90` or the course maximum.
 - Muted autoplay fallback when the browser blocks `video.play()`.
 - Plaintext captcha autofill: reads the code the platform itself renders in `#codespan`, fills `#code`, submits, and retries after the site rotates the code (up to 3 attempts). No OCR, no screenshots, no third-party captcha service, no upload.
 - Human fallback: missing plaintext code, exhausted retries, or a confirmation-only dialog triggers amber UI + `⚠` tab title + desktop notification + chime; playback resumes only after the site confirms success.
 - Single-tab sequential queue to avoid cookie collisions between different `userId` study circles.
-- BYOK DeepSeek assistant for multiple-choice quizzes and optional essay drafts (`deepseek-flash` default, custom OpenAI-compatible base URL supported).
+- BYOK DeepSeek assistant: automatically answers and submits multiple-choice quizzes, and in full-autopilot mode generates, fills, and submits essay assignments before returning to the study plan. Manual mode still asks before submitting.
+
+## Version 2.3.0 changes
+
+- Added one-click full autopilot on every page, including quiz and essay pages.
+- Added automatic quiz submission and automatic essay generation/submission (`autoEssaySubmit`), with confirmation-dialog handling and return-to-plan navigation.
+- Added automatic dismissal of benign pause/stop-timing notices and 3-second resume retries for paused videos.
+- Added a persistent `fullAuto` queue flag so the mode survives cross-page navigation and reloads.
 
 ## Version 2.2.0 changes
 

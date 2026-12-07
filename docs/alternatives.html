@@ -21,7 +21,7 @@
   "inLanguage": "zh-CN",
   "author": { "@type": "Person", "name": "EazyLee30", "url": "https://github.com/EazyLee30" },
   "mainEntityOfPage": "https://eazylee.si/teacher-video-next/alternatives.html",
-  "about": { "@type": "SoftwareApplication", "name": "Teacher Video Next", "softwareVersion": "2.2.0" }
+  "about": { "@type": "SoftwareApplication", "name": "Teacher Video Next", "softwareVersion": "2.3.0" }
 }
 </script>
 <style>
@@ -63,23 +63,24 @@
   <p class="lead">师学通（全国中小学教师继续教育网，<code>teacher.com.cn</code>）没有官方 API 文档，脚本能力高度依赖页面 DOM。本文只根据 <strong>公开源码</strong> 与 <strong>Greasy Fork 公开页面</strong> 做事实对比，不评价作者动机，也不保证任何脚本在平台改版后继续可用。</p>
 
   <h2>结论先行</h2>
-  <p>如果你需要 <strong>全流程托管</strong>（办公室 → 模块 → 视频 → 满学时补学 → 小测 → 作业）、<strong>任意 <code>*.stu.teacher.com.cn</code> 子域</strong>、<strong>明文验证码自动填写与失败重试</strong>，选 <a href="./">teacher-video-next</a>。如果你只需要「播完重播 + 验证码自动填」且不介意 2023 年后未更新，469515 很轻量。427135 走站点刷分接口，只匹配单个项目域名，风险与适用范围都更窄。</p>
+  <p>如果你需要 <strong>一键全自动</strong>（办公室 → 模块 → 视频 → 满学时补学 → 小测 → 作业，自动提交并跨页跳转）、<strong>任意 <code>*.stu.teacher.com.cn</code> 子域</strong>、<strong>明文验证码自动填写与失败重试</strong>，选 <a href="./">teacher-video-next</a>。如果你只需要「播完重播 + 验证码自动填」且不介意 2023 年后未更新，469515 很轻量。427135 走站点刷分接口，只匹配单个项目域名，风险与适用范围都更窄。</p>
 
   <h2>对比表</h2>
   <table>
     <thead>
-      <tr><th>项目</th><th>teacher-video-next v2.2.0</th><th>师学通网课（cr202341048）469515</th><th>师学通助手 427135</th></tr>
+      <tr><th>项目</th><th>teacher-video-next v2.3.0</th><th>师学通网课（cr202341048）469515</th><th>师学通助手 427135</th></tr>
     </thead>
     <tbody>
       <tr><td>作者 / 发布</td><td>EazyLee30，GitHub + Greasy Fork #609582 + ScriptCat #9491</td><td>wyj1991，Greasy Fork #469515</td><td>Guts，Greasy Fork #427135</td></tr>
       <tr><td>域名覆盖</td><td><code>office.teacher.com.cn</code> + 全部 <code>*.stu.teacher.com.cn</code>（含 2026 <code>cn2026*</code>）</td><td><code>*://*.stu.teacher.com.cn/*</code> 全站</td><td>仅 <code>pn202136004.stu.teacher.com.cn</code></td></tr>
       <tr><td>验证码</td><td>读明文 <code>#codespan</code> 填入 <code>#code</code> 并提交；失败换码重试 3 次；无明文码转人工告警</td><td>每 20 秒轮询，读 <code>#codespan</code> 填入 <code>#code</code> 并提交</td><td>无</td></tr>
       <tr><td>视频连播 / 重播</td><td>播完自动切下一节；未满学时循环补学至课程上限</td><td>播完点「Ok，我知道了！」后重播</td><td>无视频自动化</td></tr>
-      <tr><td>小测 / 作业</td><td>自动进小测，DeepSeek BYOK 作答；作文可选生成草稿或手动粘贴</td><td>无</td><td>无</td></tr>
+      <tr><td>一键全自动</td><td>任一页面点一次「🚀 一键托管」，自动跑视频、补学、小测、作业并跨页跳转，直到面板显示完成</td><td>无；需手动切课与操作</td><td>无；需手动刷分与确认</td></tr>
+      <tr><td>小测 / 作业</td><td>自动进小测，DeepSeek BYOK 作答并提交；作业自动生成、填入并提交后返回学习计划</td><td>无</td><td>无</td></tr>
       <tr><td>刷分方式</td><td>模拟正常观看流程，不改计时倍速、不伪造 <code>document.hidden</code></td><td>模拟观看与重播</td><td>调用站点 <code>updateFullScore</code> 等接口直接刷分</td></tr>
       <tr><td>依赖</td><td>无第三方运行时依赖</td><td>无</td><td>jQuery 3.2.1（CDN）</td></tr>
       <tr><td>开源 / 费用</td><td>MIT，免费，无广告</td><td>MIT，免费</td><td>免费，源码公开</td></tr>
-      <tr><td>最近更新</td><td>2026-12（v2.2.0）</td><td>2023-06（v0.0.1）</td><td>v1.3，页面未显示近期更新</td></tr>
+      <tr><td>最近更新</td><td>2026-12（v2.3.0）</td><td>2023-06（v0.0.1）</td><td>v1.3，页面未显示近期更新</td></tr>
       <tr><td>自动化测试</td><td>Playwright 端到端回归 + GitHub Actions CI</td><td>无</td><td>无</td></tr>
     </tbody>
   </table>
