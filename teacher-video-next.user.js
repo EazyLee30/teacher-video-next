@@ -4,7 +4,7 @@
 // @name:zh-CN   教师网课程连播与学习助手
 // @name:zh-TW   教師網課程連播與學習助手
 // @namespace    https://github.com/EazyLee30/teacher-video-next
-// @version      2.0.0
+// @version      2.0.1
 // @description  支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
 // @description:en End-to-end course progression across teacher.com.cn (My Office → Study Plans → Course Videos → Quizzes → Essay Assignments), with safe captcha alerts, verified-only resume, and user-configured DeepSeek API assistance for multiple-choice quizzes and optional essay drafting.
 // @description:zh-CN 支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
@@ -50,8 +50,10 @@
 
   const DEFAULT_SETTINGS = {
     apiKey: '',
-    apiBaseUrl: 'https://api.deepseek.com/v1',
-    model: 'deepseek-chat',
+    apiBaseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-flash',
+    thinkingEnabled: false,
+    reasoningEffort: 'medium',
     autoNextCourse: true,
     autoQuiz: true,
     autoSubmitQuiz: false,
@@ -98,7 +100,12 @@
   }
 
   function getSettings() {
-    return { ...DEFAULT_SETTINGS, ...storeGet(SETTINGS_KEY, DEFAULT_SETTINGS) };
+    const merged = { ...DEFAULT_SETTINGS, ...storeGet(SETTINGS_KEY, DEFAULT_SETTINGS) };
+    if (!merged.apiKey) {
+      if (merged.apiBaseUrl === 'https://api.deepseek.com/v1') merged.apiBaseUrl = DEFAULT_SETTINGS.apiBaseUrl;
+      if (merged.model === 'deepseek-chat') merged.model = DEFAULT_SETTINGS.model;
+    }
+    return merged;
   }
 
   function saveSettings(patch) {
@@ -237,16 +244,22 @@
     }
     const base = (settings.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl).trim().replace(/\/+$/, '');
     const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+    const body = {
+      model: (settings.model || DEFAULT_SETTINGS.model).trim(),
+      messages,
+      max_tokens: maxTokens,
+      stream: false
+    };
+    if (settings.thinkingEnabled) {
+      body.thinking = { type: 'enabled' };
+      body.reasoning_effort = settings.reasoningEffort || 'medium';
+    } else {
+      body.temperature = temperature;
+    }
     const data = await httpPostJson(
       endpoint,
       { Authorization: `Bearer ${apiKey}` },
-      {
-        model: (settings.model || DEFAULT_SETTINGS.model).trim(),
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        stream: false
-      }
+      body
     );
     const content = data?.choices?.[0]?.message?.content;
     if (!content) throw new Error('DeepSeek 返回内容为空');
@@ -357,6 +370,10 @@
       }
       .check-item input { margin-top: 3px; }
       .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
+      .hint a, .label-row a { color: #1e40af; text-decoration: none; font-weight: 500; }
+      .hint a:hover, .label-row a:hover { text-decoration: underline; }
+      .label-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+      .label-row label { margin-bottom: 0; }
       .prompt-box {
         background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
         padding: 10px 12px; font-size: 13px; color: #334155; max-height: 140px;
@@ -397,26 +414,41 @@
         </div>
         <div class="modal-msg" id="tvn-settings-msg"></div>
         <div class="field">
-          <label for="tvn-api-key">DeepSeek API Key（仅保存在本机油猴存储中）</label>
+          <div class="label-row">
+            <label for="tvn-api-key">DeepSeek API Key（仅保存在本机油猴存储中）</label>
+            <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">申请 API Key ↗</a>
+          </div>
           <div class="row">
             <input type="password" id="tvn-api-key" placeholder="sk-..." autocomplete="off">
             <button type="button" class="secondary" id="tvn-toggle-key">显示</button>
           </div>
-          <div class="hint">用于「随堂小测」选择题作答，以及「研修作业」小作文可选草稿生成。</div>
+          <div class="hint">用于「随堂小测」选择题作答，以及「研修作业」小作文可选草稿生成。详见 <a href="https://api-docs.deepseek.com/zh-cn/" target="_blank" rel="noopener noreferrer">DeepSeek API 文档 ↗</a></div>
         </div>
         <div class="field">
-          <label for="tvn-api-base">API Base URL（默认官方 DeepSeek，兼容 OpenAI 格式中转）</label>
-          <input type="url" id="tvn-api-base" placeholder="https://api.deepseek.com/v1">
+          <label for="tvn-api-base">API Base URL（OpenAI 兼容格式，官方默认 https://api.deepseek.com）</label>
+          <input type="url" id="tvn-api-base" placeholder="https://api.deepseek.com">
+          <div class="hint">请求将自动发往 <code>/chat/completions</code>，也兼容自定义 OpenAI 格式中转地址。</div>
         </div>
         <div class="field">
           <label for="tvn-model">模型名称</label>
-          <input type="text" id="tvn-model" list="tvn-model-presets" placeholder="deepseek-chat">
+          <div class="row">
+            <input type="text" id="tvn-model" list="tvn-model-presets" placeholder="deepseek-flash">
+            <select id="tvn-reasoning-effort" style="width:auto;min-width:130px" title="开启思考模式时的推理强度">
+              <option value="low">推理强度：低 (low)</option>
+              <option value="medium">推理强度：中 (medium)</option>
+              <option value="high">推理强度：高 (high)</option>
+            </select>
+          </div>
           <datalist id="tvn-model-presets">
-            <option value="deepseek-chat"></option>
-            <option value="deepseek-reasoner"></option>
+            <option value="deepseek-flash">DeepSeek-V4.1-Flash（推荐，速度快/低成本）</option>
+            <option value="deepseek-v4-pro">DeepSeek-V4-Pro（高阶模型）</option>
+            <option value="deepseek-chat">deepseek-chat（兼容别名）</option>
+            <option value="deepseek-reasoner">deepseek-reasoner（兼容别名）</option>
           </datalist>
+          <div class="hint">官方当前推荐 <code>deepseek-flash</code>（已升级为 DeepSeek-V4.1-Flash-1017）或 <code>deepseek-v4-pro</code>。</div>
         </div>
         <div class="checks">
+          <label class="check-item"><input type="checkbox" id="tvn-thinking-enabled"><span>开启思考模式（发送 <code>thinking: {"type":"enabled"}</code> 与右侧 <code>reasoning_effort</code>，更适合复杂多选题或作文）</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程播完后，自动返回学习计划并进入下一门未完成课程</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程视频播完后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-submit-quiz"><span>选择题全部填答完成后自动提交并返回继续下一门（关闭则填好后停下供你核对）</span></label>
@@ -476,6 +508,8 @@
     shadow.querySelector('#tvn-toggle-key').textContent = '显示';
     shadow.querySelector('#tvn-api-base').value = s.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl;
     shadow.querySelector('#tvn-model').value = s.model || DEFAULT_SETTINGS.model;
+    shadow.querySelector('#tvn-thinking-enabled').checked = !!s.thinkingEnabled;
+    shadow.querySelector('#tvn-reasoning-effort').value = s.reasoningEffort || DEFAULT_SETTINGS.reasoningEffort;
     shadow.querySelector('#tvn-auto-next-course').checked = !!s.autoNextCourse;
     shadow.querySelector('#tvn-auto-quiz').checked = !!s.autoQuiz;
     shadow.querySelector('#tvn-auto-submit-quiz').checked = !!s.autoSubmitQuiz;
@@ -508,6 +542,8 @@
       apiKey: shadow.querySelector('#tvn-api-key').value.trim(),
       apiBaseUrl: shadow.querySelector('#tvn-api-base').value.trim() || DEFAULT_SETTINGS.apiBaseUrl,
       model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model,
+      thinkingEnabled: shadow.querySelector('#tvn-thinking-enabled').checked,
+      reasoningEffort: shadow.querySelector('#tvn-reasoning-effort').value || DEFAULT_SETTINGS.reasoningEffort,
       autoNextCourse: shadow.querySelector('#tvn-auto-next-course').checked,
       autoQuiz: shadow.querySelector('#tvn-auto-quiz').checked,
       autoSubmitQuiz: shadow.querySelector('#tvn-auto-submit-quiz').checked,
@@ -525,7 +561,9 @@
     saveSettings({
       apiKey: shadow.querySelector('#tvn-api-key').value.trim(),
       apiBaseUrl: shadow.querySelector('#tvn-api-base').value.trim() || DEFAULT_SETTINGS.apiBaseUrl,
-      model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model
+      model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model,
+      thinkingEnabled: shadow.querySelector('#tvn-thinking-enabled').checked,
+      reasoningEffort: shadow.querySelector('#tvn-reasoning-effort').value || DEFAULT_SETTINGS.reasoningEffort
     });
     setSettingsNotice('info', '正在测试 DeepSeek API 连接...');
     try {

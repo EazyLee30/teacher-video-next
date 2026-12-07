@@ -32,7 +32,7 @@
 1. 在瀏覽器安裝使用者腳本管理器：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/) 或 [ScriptCat](https://docs.scriptcat.org/)。
 2. 點擊下方連結一鍵安裝：
 
-   **[安裝 `teacher-video-next.user.js`（v2.0.0）](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
+   **[安裝 `teacher-video-next.user.js`（v2.0.1）](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
 
 3. 點擊右下角 **⚙ DeepSeek** 填入你自己的 DeepSeek API Key 並測試連線。
 4. 依需求從任一層級啟動：
@@ -74,9 +74,9 @@ flowchart LR
 
 點擊右下角 **⚙ DeepSeek** 開啟內建設定彈窗：
 
-- **API Key**：僅儲存於本機油猴擴充空間（`GM_setValue`），預設遮罩顯示，不會上傳至任何第三方伺服器。
-- **API Base URL**：預設 `https://api.deepseek.com/v1`，相容任何 OpenAI 格式中轉端點。
-- **模型名稱**：預設 `deepseek-chat`，可切換 `deepseek-reasoner` 或自訂模型。
+- **API Key**：僅儲存於本機油猴擴充空間（`GM_setValue`），預設遮罩顯示，面板內附 [DeepSeek API Keys](https://platform.deepseek.com/api_keys) 直達連結。
+- **API Base URL**：預設 `https://api.deepseek.com`（自動呼叫 `/chat/completions`，相容 OpenAI 格式中轉端點）。
+- **模型名稱**：預設 `deepseek-flash`（DeepSeek-V4.1-Flash-1017），提供 `deepseek-v4-pro` 等預設項目，並支援選配思考模式（`thinking` + `reasoning_effort`：`low` / `medium` / `high`）。
 - **連線測試**：內建 **测试连通性** 按鈕，設定完成即可驗證。
 
 ## 合規邊界說明

@@ -32,7 +32,7 @@
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), or [ScriptCat](https://docs.scriptcat.org/).
 2. Click the one-click install link:
 
-   **[Install `teacher-video-next.user.js` (v2.0.0)](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
+   **[Install `teacher-video-next.user.js` (v2.0.1)](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
 
 3. Click **⚙ DeepSeek** in the bottom-right control bar to enter your own DeepSeek API Key and test connectivity.
 4. Start from whichever level you prefer:
@@ -74,9 +74,9 @@ flowchart LR
 
 Click **⚙ DeepSeek** on any matched page to open the Shadow DOM settings popup:
 
-- **API Key**: Stored locally in Tampermonkey (`GM_setValue`), masked by default, never hardcoded or uploaded.
-- **API Base URL**: Defaults to `https://api.deepseek.com/v1` (works with official DeepSeek or any OpenAI-compatible endpoint).
-- **Model**: Defaults to `deepseek-chat` (supports `deepseek-reasoner` or custom model names).
+- **API Key**: Stored locally in Tampermonkey (`GM_setValue`), masked by default, with a direct link to [DeepSeek API Keys](https://platform.deepseek.com/api_keys).
+- **API Base URL**: Defaults to `https://api.deepseek.com` (calling `/chat/completions`; also compatible with custom OpenAI-format relays).
+- **Model**: Defaults to `deepseek-flash` (DeepSeek-V4.1-Flash-1017), with presets for `deepseek-v4-pro`, `deepseek-chat`, and `deepseek-reasoner`, plus optional `thinking` + `reasoning_effort` (`low` / `medium` / `high`) controls.
 - **Connectivity check**: Built-in **测试连通性** button validates your key before running quizzes or essays.
 - **Submission control**: Choose whether multiple-choice quizzes auto-submit after filling or pause for your review. Essay assignments always prompt you to pick DeepSeek generation vs. manual paste.
 

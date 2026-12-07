@@ -32,7 +32,7 @@
 1. 在浏览器安装用户脚本管理器：[Tampermonkey（篡改猴）](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/) 或 [ScriptCat（脚本猫）](https://docs.scriptcat.org/)。
 2. 点击下方链接一键安装：
 
-   **[安装 `teacher-video-next.user.js`（v2.0.0）](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
+   **[安装 `teacher-video-next.user.js`（v2.0.1）](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
 
 3. 在任意受支持页面右下角点击 **⚙ DeepSeek**，填入你自己的 DeepSeek API Key 并可一键测试连通性。
 4. 按需从任意层级启动：
@@ -74,9 +74,9 @@ flowchart LR
 
 点击页面右下角 **⚙ DeepSeek** 打开内置设置弹窗：
 
-- **API Key**：仅保存在你本机油猴扩展存储（`GM_setValue`）中，输入框默认掩码隐藏，不会上传到任何第三方服务器。
-- **API Base URL**：默认 `https://api.deepseek.com/v1`，也支持任何 OpenAI 兼容格式的中转地址。
-- **模型选择**：默认 `deepseek-chat`，可切换 `deepseek-reasoner` 或自定义模型名。
+- **API Key**：仅保存在你本机油猴扩展存储（`GM_setValue`）中，输入框默认掩码隐藏，面板内附带 [DeepSeek API Keys](https://platform.deepseek.com/api_keys) 直达入口。
+- **API Base URL**：默认 `https://api.deepseek.com`（自动请求 `/chat/completions`，同时兼容 OpenAI 格式中转地址）。
+- **模型选择**：默认 `deepseek-flash`（官方已升级为 DeepSeek-V4.1-Flash-1017），内置 `deepseek-v4-pro` 及兼容别名预设，并支持勾选开启思考模式（`thinking` + `reasoning_effort`：`low` / `medium` / `high`）。
 - **连通性测试**：内置 **测试连通性** 按钮，配置完即可验证 Key 是否可用。
 - **提交控制**：可自由勾选「选择题全部填答后自动提交」；文本小作文作业始终由你亲自确认后再存草稿或提交。
 
