@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
+  <a href="https://eazylee.si/teacher-video-next/">Docs</a> ·
   <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork</a> ·
   <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat</a> ·
   <a href="#supported-platforms">Supported Domains</a> ·
@@ -61,7 +62,7 @@ Works out of the box across **all regional & annual Shixuetong (`teacher.com.cn`
 | Platform / Subdomain Pattern | Covered Routes | Examples |
 | --- | --- | --- |
 | **My Office (`我的办公室`)** | `https://office.teacher.com.cn/views/learningViews/myOffice/index.html*` | Project & study-circle launcher |
-| **Study Plans (`学习计划`)** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | Any regional/annual `*.stu.teacher.com.cn` portal |
+| **Study Plans (`学习计划`)** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | All regional & annual `*.stu.teacher.com.cn` portals (2026 `cn2026*`, `tn*`, `cr*`, etc.) |
 | **Course Videos (`课程视频`)** | `/course/intoSelectCourseVideo*`, `/course/intoSelectCourseUrlVideo*`, `/course/courseIntoSelectCourseAiVideo*` | Standard CC video, URL video, and AI course players |
 | **Course Quizzes (`随堂小测`)** | `https://*.stu.teacher.com.cn/courseTest/intoCourseTest*` | Single-choice & multiple-choice quizzes (`type_6`) |
 | **Essay Activities (`研修作业`)** | `https://*.stu.teacher.com.cn/activity/intoActivity*` | Layui `layedit` narrative & reflection essays (`#addJob`) |

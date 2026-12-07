@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#快速开始">快速开始</a> ·
+  <a href="https://eazylee.si/teacher-video-next/">在线文档</a> ·
   <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork 安装</a> ·
   <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat 安装</a> ·
   <a href="#支持平台与域名">适配域名</a> ·
@@ -61,7 +62,7 @@
 | 平台页面 | 通配匹配路径 | 适用示例 |
 | --- | --- | --- |
 | **我的办公室** | `https://office.teacher.com.cn/views/learningViews/myOffice/index.html*` | 统一入口，管理多项目与多学习圈 |
-| **学习计划模块** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | 任意省份/年份的 `*.stu.teacher.com.cn` 子域 |
+| **学习计划模块** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | 兼容 2026 年 `cn2026*` 及历年 `tn*`、`cr*` 全部省市子域 |
 | **课程视频播放** | `/course/intoSelectCourseVideo*`、`/course/intoSelectCourseUrlVideo*`、`/course/courseIntoSelectCourseAiVideo*` | 兼容标准 CC 视频课、外链视频课与 AI 课程页 |
 | **随堂小测** | `https://*.stu.teacher.com.cn/courseTest/intoCourseTest*` | 课程内单选、多选与判断题小测（`type_6`） |
 | **研修作业** | `https://*.stu.teacher.com.cn/activity/intoActivity*` | Layui `layedit` 富文本小作文 / 教育叙事（`#addJob`） |

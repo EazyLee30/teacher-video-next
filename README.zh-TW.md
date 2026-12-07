@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#快速開始">快速開始</a> ·
+  <a href="https://eazylee.si/teacher-video-next/">線上文件</a> ·
   <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork 安裝</a> ·
   <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat 安裝</a> ·
   <a href="#支援平台與網域">適用網域</a> ·
@@ -51,7 +52,7 @@
 | 平台頁面 | 匹配路徑 | 適用範例 |
 | --- | --- | --- |
 | **我的辦公室** | `https://office.teacher.com.cn/views/learningViews/myOffice/index.html*` | 多專案與多學習圈統一入口 |
-| **學習計畫模組** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | 任意地區與年份的 `*.stu.teacher.com.cn` 子域 |
+| **學習計畫模組** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | 相容 2026 年 `cn2026*` 及歷年 `tn*`、`cr*` 全部子域 |
 | **課程影片播放** | `/course/intoSelectCourseVideo*`、`/course/intoSelectCourseUrlVideo*`、`/course/courseIntoSelectCourseAiVideo*` | 標準 CC 影片、外連影片與 AI 課程頁 |
 | **隨堂小測** | `https://*.stu.teacher.com.cn/courseTest/intoCourseTest*` | 單選、多選與是非題小測（`type_6`） |
 | **研修作業** | `https://*.stu.teacher.com.cn/activity/intoActivity*` | Layui `layedit` 富文本小作文（`#addJob`） |

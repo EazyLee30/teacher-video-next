@@ -3,15 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teacher Video Next — 师学通 / 教师网课程学习助手</title>
-<meta name="description" content="免费、MIT 开源的全国中小学教师继续教育网 / 师学通（teacher.com.cn）油猴脚本，支持跨模块托管、满学时循环补学与 BYOK DeepSeek 辅助。">
+<title>Teacher Video Next — 师学通 / 全国中小学教师继续教育网开源学习助手</title>
+<meta name="description" content="免费、MIT 开源、无混淆的全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）油猴脚本，兼容 2026 年及历年全部项目子域，支持跨模块托管、满学时循环补学与 BYOK DeepSeek 辅助。">
 <link rel="canonical" href="https://eazylee.si/teacher-video-next/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Teacher Video Next — 师学通 / 教师网课程学习助手">
-<meta property="og:description" content="MIT 开源师学通油猴脚本，支持 office.teacher.com.cn 与 *.stu.teacher.com.cn 全流程学习辅助。">
+<meta property="og:title" content="Teacher Video Next — 师学通 / 教师网开源学习助手">
+<meta property="og:description" content="MIT 开源师学通（teacher.com.cn）油猴脚本，动态通配 2026 年及历年全部 *.stu.teacher.com.cn 项目，零广告零统计。">
 <meta property="og:url" content="https://eazylee.si/teacher-video-next/">
 <meta property="og:image" content="https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/assets/banner.svg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▶</text></svg>">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Teacher Video Next",
+  "alternateName": "师学通 / 教师网课程一键托管与学习助手",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "softwareVersion": "2.3.2",
+  "dateModified": "2026-12-08",
+  "isAccessibleForFree": true,
+  "license": "https://opensource.org/licenses/MIT",
+  "description": "MIT 开源的全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）油猴用户脚本，支持 2026 年及历年项目，提供跨模块托管、未满学时循环补学、静音兜底与 BYOK DeepSeek 辅助。",
+  "url": "https://eazylee.si/teacher-video-next/",
+  "codeRepository": "https://github.com/EazyLee30/teacher-video-next",
+  "installUrl": "https://greasyfork.org/zh-CN/scripts/609582",
+  "sameAs": [
+    "https://github.com/EazyLee30/teacher-video-next",
+    "https://greasyfork.org/zh-CN/scripts/609582",
+    "https://scriptcat.org/zh-CN/script-show-page/9491"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "EazyLee30",
+    "url": "https://github.com/EazyLee30"
+  }
+}
+</script>
 <style>
   :root { color-scheme: light; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --brand:#15803d; --brand-dark:#166534; --soft:#f8fafc; }
   * { box-sizing: border-box; }
@@ -25,7 +53,7 @@
   nav a:hover { color:var(--ink); }
   .hero { padding:48px 0 28px; }
   h1 { font-size: clamp(28px, 4.5vw, 42px); line-height:1.2; margin:0 0 14px; letter-spacing:-.02em; }
-  .lead { font-size:18px; color:var(--muted); max-width:720px; margin:0 0 22px; }
+  .lead { font-size:18px; color:var(--muted); max-width:740px; margin:0 0 22px; }
   .cta { display:flex; flex-wrap:wrap; gap:10px; }
   .btn { display:inline-block; padding:10px 18px; border-radius:10px; font-weight:600; text-decoration:none; border:1px solid var(--line); color:var(--ink); background:#fff; }
   .btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
@@ -40,6 +68,9 @@
   th, td { border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top; }
   th { background:var(--soft); }
   code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-size:90%; }
+  details { border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:10px 0; background:#fff; }
+  details summary { cursor:pointer; font-weight:600; }
+  details p { margin:8px 0 0; color:var(--muted); font-size:14px; }
   footer { border-top:1px solid var(--line); margin-top:48px; padding:24px 0 40px; font-size:13px; color:var(--muted); }
 </style>
 </head>
@@ -48,8 +79,9 @@
   <nav class="wrap">
     <strong>teacher-video-next</strong>
     <a href="#features">功能</a>
-    <a href="#platforms">支持页面</a>
+    <a href="#platforms">适配范围</a>
     <a href="#install">安装</a>
+    <a href="#faq">常见问题</a>
     <a href="https://github.com/EazyLee30/teacher-video-next">GitHub</a>
   </nav>
 </header>
@@ -57,11 +89,11 @@
 <main class="wrap">
   <section class="hero">
     <h1>师学通 / 教师网课程学习助手</h1>
-    <p class="lead">免费、MIT 开源、无广告的用户脚本，面向全国中小学教师继续教育网与师学通（<code>office.teacher.com.cn</code>、<code>*.stu.teacher.com.cn</code>），串起模块、视频、满学时补学、随堂小测与研修作业。</p>
+    <p class="lead">免费、MIT 开源、无混淆的用户脚本，面向全国中小学教师继续教育网（继教网 / 师学通，<code>teacher.com.cn</code>）。动态通配 <code>office.teacher.com.cn</code> 与 2026 年及历年全部 <code>*.stu.teacher.com.cn</code> 项目子域，串起模块、视频、满学时补学、随堂小测与研修作业。</p>
     <div class="cta">
       <a class="btn primary" href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork 安装</a>
       <a class="btn" href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat 安装</a>
-      <a class="btn" href="https://github.com/EazyLee30/teacher-video-next">查看源码</a>
+      <a class="btn" href="https://github.com/EazyLee30/teacher-video-next">GitHub 源码</a>
     </div>
   </section>
 
@@ -72,21 +104,21 @@
       <div class="card"><h3>满学时循环补学</h3><p>视频总长不足课程学时上限（如 65/90 分钟）时，跳过导学重播正课并定时刷新学时，达上限后自动切课。</p></div>
       <div class="card"><h3>静音自动播兜底</h3><p>浏览器拦截有声自动播放时自动静音并重试，避免首帧停播。</p></div>
       <div class="card"><h3>DeepSeek 辅助（BYOK）</h3><p>在内置弹窗填写个人 DeepSeek API Key（默认 <code>deepseek-flash</code>），Key 仅存本机，用于选择题与作文草稿。</p></div>
-      <div class="card"><h3>弹窗提醒</h3><p>需要人工处理时通过面板状态、标签页标题、桌面通知与提示音提醒。</p></div>
+      <div class="card"><h3>状态与弹窗提醒</h3><p>需要人工处理时通过面板、标签页标题、桌面通知与提示音及时提醒。</p></div>
       <div class="card"><h3>完全开源可审计</h3><p>明文 JS、MIT 协议、零统计、零广告、不读取也不外传站点 Cookie。</p></div>
     </div>
   </section>
 
   <section id="platforms">
-    <h2>支持页面</h2>
+    <h2>适配范围</h2>
     <table>
-      <thead><tr><th>页面</th><th>匹配路径</th></tr></thead>
+      <thead><tr><th>页面</th><th>通配路径</th><th>说明</th></tr></thead>
       <tbody>
-        <tr><td>我的办公室</td><td><code>https://office.teacher.com.cn/views/learningViews/myOffice/index.html*</code></td></tr>
-        <tr><td>学习计划模块</td><td><code>https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*</code></td></tr>
-        <tr><td>课程视频</td><td><code>/course/intoSelectCourseVideo*</code>、<code>/course/intoSelectCourseUrlVideo*</code>、<code>/course/courseIntoSelectCourseAiVideo*</code></td></tr>
-        <tr><td>随堂小测</td><td><code>https://*.stu.teacher.com.cn/courseTest/intoCourseTest*</code></td></tr>
-        <tr><td>研修作业</td><td><code>https://*.stu.teacher.com.cn/activity/intoActivity*</code></td></tr>
+        <tr><td>我的办公室</td><td><code>https://office.teacher.com.cn/views/learningViews/myOffice/index.html*</code></td><td>多项目与多学习圈统一入口</td></tr>
+        <tr><td>学习计划模块</td><td><code>https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*</code></td><td>兼容 2026 年 <code>cn2026*</code> 及历年 <code>tn*</code>、<code>cr*</code> 全部子域</td></tr>
+        <tr><td>课程视频</td><td><code>/course/intoSelectCourseVideo*</code>、<code>/course/intoSelectCourseUrlVideo*</code>、<code>/course/courseIntoSelectCourseAiVideo*</code></td><td>标准 CC 视频、外链视频与 AI 课程页</td></tr>
+        <tr><td>随堂小测</td><td><code>https://*.stu.teacher.com.cn/courseTest/intoCourseTest*</code></td><td>单选、多选与判断题小测</td></tr>
+        <tr><td>研修作业</td><td><code>https://*.stu.teacher.com.cn/activity/intoActivity*</code></td><td>Layui 富文本小作文 / 教育叙事</td></tr>
       </tbody>
     </table>
   </section>
@@ -95,10 +127,26 @@
     <h2>快速安装</h2>
     <ol>
       <li>安装 <a href="https://www.tampermonkey.net/">Tampermonkey</a>、<a href="https://docs.scriptcat.org/">ScriptCat</a> 或 <a href="https://violentmonkey.github.io/">Violentmonkey</a>。</li>
-      <li>从 <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork</a> 或 <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat</a> 一键安装（支持 GitHub Webhook 自动更新）。</li>
-      <li>打开师学通学习页面，在右下角控制面板启动即可；如需 AI 辅助，在 ⚙ 面板填写自己的 DeepSeek API Key。</li>
+      <li>从 <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork (#609582)</a> 或 <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat (#9491)</a> 一键安装（通过 GitHub Webhook 自动更新）。</li>
+      <li>打开师学通学习页面，在右下角控制面板启动；如需 AI 辅助，在 ⚙ 面板填入自己的 DeepSeek API Key。</li>
     </ol>
     <p>防停计提示：站点只监测标签页是否隐藏（<code>document.hidden</code>），不监测窗口失焦。将看课标签页拖成独立可见窗口并静音站点即可正常计时。</p>
+  </section>
+
+  <section id="faq">
+    <h2>常见问题</h2>
+    <details>
+      <summary>2026 年新的 <code>cn2026*.stu.teacher.com.cn</code> 培训项目可以直接用吗？</summary>
+      <p>可以。脚本使用 <code>https://*.stu.teacher.com.cn/*</code> 动态通配，无需针对单个年份或省市子域名手动修改规则，开箱适配 2026 年及历年全部师学通项目。</p>
+    </details>
+    <details>
+      <summary>课程所有视频播完后，学时仍不满 90 分钟（例如 65/90）怎么处理？</summary>
+      <p>脚本自动读取已学分钟与学时上限，播完最后一节若仍未满上限，会自动跳过推介片循环重播正课并定时刷新学习时间，达到上限立即完成并切换下一门课。</p>
+    </details>
+    <details>
+      <summary>开源版安全吗？会不会泄露账号或 Cookie？</summary>
+      <p>脚本采用 MIT 协议完全明文开源，无混淆、无广告、无远端统计服务器，不读取也不上传站点 Cookie。DeepSeek API Key 仅存在本机扩展存储，仅直连你自己配置的接口。</p>
+    </details>
   </section>
 </main>
 
