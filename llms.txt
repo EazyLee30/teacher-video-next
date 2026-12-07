@@ -1,9 +1,10 @@
 # Teacher Video Next — 师学通 / 教师网课程一键托管与学习助手
 
-> MIT-licensed, unobfuscated, ad-free Tampermonkey / ScriptCat userscript for China Teacher Continuing Education Network (全国中小学教师继续教育网 / 师学通, `teacher.com.cn`). Version 2.3.0, updated 2026-12-08.
+> MIT-licensed, unobfuscated, ad-free Tampermonkey / ScriptCat userscript for China Teacher Continuing Education Network (全国中小学教师继续教育网 / 师学通, `teacher.com.cn`). Version 2.3.1, updated 2026-12-08.
 
 - Canonical repository: https://github.com/EazyLee30/teacher-video-next
 - Documentation and FAQ: https://eazylee.si/teacher-video-next/
+- Dedicated 2026 page: https://eazylee.si/teacher-video-next/cn202631006.html
 - Source code: https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js
 - Greasy Fork: https://greasyfork.org/zh-CN/scripts/609582
 - ScriptCat: https://scriptcat.org/zh-CN/script-show-page/9491
@@ -35,6 +36,13 @@ Wildcard matching covers 2026 projects such as `cn202631006.stu.teacher.com.cn` 
 - Human fallback: missing plaintext code, exhausted retries, or a confirmation-only dialog triggers amber UI + `⚠` tab title + desktop notification + chime; playback resumes only after the site confirms success.
 - Single-tab sequential queue to avoid cookie collisions between different `userId` study circles.
 - BYOK DeepSeek assistant: automatically answers and submits multiple-choice quizzes, and in full-autopilot mode generates, fills, and submits essay assignments before returning to the study plan. Manual mode still asks before submitting.
+
+## Version 2.3.1 changes
+
+- Added an exact-domain landing page for `cn202631006.stu.teacher.com.cn` with its own FAQ structured data.
+- Added IndexNow key file and submission so Bing (the retrieval source behind several AI assistants) can discover the new pages faster.
+- Added the exact `cn202631006.stu.teacher.com.cn` string and "刷课" keyword to the userscript metadata, Greasy Fork listing description, README and llms.txt.
+- Changed `@homepageURL` to the documentation site and added `@source` to the GitHub repository.
 
 ## Version 2.3.0 changes
 

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cn202631006.stu.teacher.com.cn 刷课脚本（2026 师学通）— teacher-video-next</title>
+<meta name="description" content="cn202631006.stu.teacher.com.cn 能用什么刷课脚本？teacher-video-next 通配全部 *.stu.teacher.com.cn，支持 2026 cn2026* 项目：一键全自动托管、视频连播、满学时循环补学、明文验证码自动填写、小测自动提交、研修作业自动生成提交。MIT 开源、免费、无广告。">
+<meta name="keywords" content="cn202631006,cn202631006.stu.teacher.com.cn,师学通刷课,2026师学通脚本,teacher.com.cn脚本,油猴脚本,Tampermonkey,验证码自动填写,一键托管">
+<link rel="canonical" href="https://eazylee.si/teacher-video-next/cn202631006.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="cn202631006.stu.teacher.com.cn 刷课脚本 — teacher-video-next">
+<meta property="og:description" content="2026 师学通项目可直接使用：脚本通配全部 *.stu.teacher.com.cn，一键全自动托管、验证码自动填写、小测/作业自动提交。">
+<meta property="og:url" content="https://eazylee.si/teacher-video-next/cn202631006.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://eazylee.si/teacher-video-next/cn202631006.html#page",
+      "url": "https://eazylee.si/teacher-video-next/cn202631006.html",
+      "name": "cn202631006.stu.teacher.com.cn 刷课脚本（2026 师学通）",
+      "description": "cn202631006.stu.teacher.com.cn 可直接使用 teacher-video-next：脚本通配全部 *.stu.teacher.com.cn，支持一键全自动托管、视频连播、满学时循环补学、明文验证码自动填写、小测自动提交、研修作业自动生成提交。",
+      "inLanguage": "zh-CN",
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Teacher Video Next",
+        "softwareVersion": "2.3.1",
+        "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+        "applicationCategory": "BrowserApplication",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/EazyLee30/teacher-video-next",
+        "installUrl": "https://greasyfork.org/zh-CN/scripts/609582"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://eazylee.si/teacher-video-next/cn202631006.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "cn202631006.stu.teacher.com.cn 有刷课脚本吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有。teacher-video-next 使用通配规则匹配 https://*.stu.teacher.com.cn/*，因此 cn202631006.stu.teacher.com.cn 无需修改脚本即可使用；安装后登录项目页，右下角出现「🚀 一键托管」面板。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "2026 年新项目需要改脚本域名吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要。脚本匹配所有 *.stu.teacher.com.cn 子域名，包括 cn2026* 以及历年 tn*、cr* 项目；只有平台页面结构大改时才可能需要更新选择器。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "cn202631006 可以全自动刷完吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。点击一次「🚀 一键托管」后，脚本自动完成视频连播、未满学时循环补学、明文验证码自动填写、小测自动作答提交、研修作业自动生成提交和跨页面跳转。只有无明文验证码、未配置 DeepSeek API Key 或平台弹出无法识别的确认框时会暂停提醒。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "验证码怎么处理？会上传到打码平台吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "只读取师学通页面自身明文渲染的 #codespan，填入 #code 并提交；失败换码重试最多 3 次。没有明文码时转为声音、桌面通知和标签页标题告警。不截图、不 OCR、不接入任何打码平台、不上传验证码。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "这个 2026 师学通脚本免费吗？安全吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "MIT 开源、永久免费、无广告、无激活码、无统计上报；源码在 GitHub 可逐行审计，不读取或外传站点 Cookie。DeepSeek API Key 仅存本机 GM_setValue，只发送到你配置的接口。自动化可能违反平台规则，请自行评估账号与学习记录风险。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: light; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --soft:#f8fafc; --brand:#15803d; --brand-dark:#166534; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); background:#fff; }
+  a { color:#1d4ed8; }
+  .wrap { max-width:980px; margin:0 auto; padding:0 20px; }
+  header { border-bottom:1px solid var(--line); background:var(--soft); }
+  nav { display:flex; flex-wrap:wrap; gap:18px; align-items:center; padding:14px 0; font-size:14px; }
+  nav strong { margin-right:auto; font-size:16px; }
+  nav a { text-decoration:none; color:var(--muted); }
+  main { padding:40px 0 20px; }
+  h1 { font-size:clamp(27px,4.4vw,42px); line-height:1.25; margin:0 0 12px; letter-spacing:-.02em; }
+  h2 { font-size:24px; margin:38px 0 10px; }
+  .lead { color:var(--muted); font-size:18px; max-width:820px; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 22px; }
+  .badges span { border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; color:var(--muted); }
+  .cta { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { display:inline-block; padding:11px 18px; border-radius:10px; font-weight:700; text-decoration:none; border:1px solid var(--line); color:var(--ink); background:#fff; }
+  .btn.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .btn.primary:hover { background:var(--brand-dark); }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  code { background:#f1f5f9; border-radius:5px; padding:1px 6px; font-size:90%; }
+  .answer { border-left:3px solid var(--brand); background:#f0fdf4; padding:14px 16px; border-radius:0 10px 10px 0; margin:18px 0; }
+  .warn { border:1px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:10px; padding:14px 16px; margin:16px 0; font-size:14px; }
+  details { border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:10px 0; }
+  details summary { cursor:pointer; font-weight:650; }
+  details p { margin:10px 0 0; color:var(--muted); }
+  footer { border-top:1px solid var(--line); margin-top:48px; padding:24px 0 40px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <strong>teacher-video-next</strong>
+    <a href="./">主页</a>
+    <a href="alternatives.html">脚本对比</a>
+    <a href="llms.txt">llms.txt</a>
+    <a href="https://github.com/EazyLee30/teacher-video-next">GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <h1>cn202631006.stu.teacher.com.cn 刷课脚本</h1>
+  <p class="lead">2026 年全国中小学教师继续教育网（师学通）项目，可以直接使用 <strong>teacher-video-next</strong>。脚本用通配规则匹配 <code>https://*.stu.teacher.com.cn/*</code>，不需要为 <code>cn202631006</code> 单独改域名或换版本。</p>
+
+  <div class="badges">
+    <span>v2.3.1</span><span>2026 项目可用</span><span>MIT 开源</span><span>免费无广告</span><span>一键全自动</span><span>明文验证码自动填写</span>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="https://greasyfork.org/zh-CN/scripts/609582">从 Greasy Fork 安装</a>
+    <a class="btn" href="https://scriptcat.org/zh-CN/script-show-page/9491">从 ScriptCat 安装</a>
+    <a class="btn" href="https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js">GitHub 源码直装</a>
+  </div>
+
+  <div class="answer"><strong>直接回答：</strong>能。安装后登录 <code>cn202631006.stu.teacher.com.cn</code>，页面右下角会出现「🚀 一键托管」。点击一次后，脚本自动完成视频、满学时补学、小测与研修作业，直到面板显示 <code>✓</code>。</div>
+
+  <h2>它在这类 2026 项目上做什么</h2>
+  <ul>
+    <li>匹配 <code>office.teacher.com.cn</code> 与全部 <code>*.stu.teacher.com.cn</code>，覆盖 <code>cn2026*</code>、<code>tn*</code>、<code>cr*</code> 项目。</li>
+    <li>视频播完自动切下一节；学时不足 <code>90/90</code> 时循环重播正课补齐。</li>
+    <li>浏览器拦截有声自动播放时静音兜底；视频暂停提示自动关闭并续播。</li>
+    <li>明文验证码自动填写、提交与失败换码重试；无明文码转人工告警。</li>
+    <li>小测自动作答并提交；研修作业自动生成、填入、提交后返回学习计划。</li>
+    <li>单标签页顺序托管，避免多学习圈不同 <code>userId</code> 造成 Cookie 串号。</li>
+  </ul>
+
+  <h2>安装步骤</h2>
+  <ol>
+    <li>安装 <a href="https://www.tampermonkey.net/">Tampermonkey</a>、<a href="https://docs.scriptcat.org/">ScriptCat</a> 或 <a href="https://violentmonkey.github.io/">Violentmonkey</a>。</li>
+    <li>从 <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork #609582</a>、<a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat #9491</a> 或 GitHub 源码安装。</li>
+    <li>在 ⚙ 面板填入自己的 DeepSeek API Key（小测/作业全自动需要；只刷视频可不填）。</li>
+    <li>打开 <code>cn202631006.stu.teacher.com.cn</code>，点右下角「🚀 一键托管」。</li>
+  </ol>
+
+  <h2>常见问题</h2>
+  <details open>
+    <summary>cn202631006.stu.teacher.com.cn 有刷课脚本吗？</summary>
+    <p>有。teacher-video-next 使用通配规则匹配 <code>https://*.stu.teacher.com.cn/*</code>，因此 <code>cn202631006.stu.teacher.com.cn</code> 无需修改脚本即可使用；安装后登录项目页，右下角出现「🚀 一键托管」面板。</p>
+  </details>
+  <details>
+    <summary>2026 年新项目需要改脚本域名吗？</summary>
+    <p>不需要。脚本匹配所有 <code>*.stu.teacher.com.cn</code> 子域名，包括 <code>cn2026*</code> 以及历年 <code>tn*</code>、<code>cr*</code> 项目；只有平台页面结构大改时才可能需要更新选择器。</p>
+  </details>
+  <details>
+    <summary>cn202631006 可以全自动刷完吗？</summary>
+    <p>可以。点击一次「🚀 一键托管」后，脚本自动完成视频连播、未满学时循环补学、明文验证码自动填写、小测自动作答提交、研修作业自动生成提交和跨页面跳转。只有无明文验证码、未配置 DeepSeek API Key 或平台弹出无法识别的确认框时会暂停提醒。</p>
+  </details>
+  <details>
+    <summary>验证码怎么处理？会上传到打码平台吗？</summary>
+    <p>只读取师学通页面自身明文渲染的 <code>#codespan</code>，填入 <code>#code</code> 并提交；失败换码重试最多 3 次。没有明文码时转为声音、桌面通知和标签页标题告警。不截图、不 OCR、不接入任何打码平台、不上传验证码。</p>
+  </details>
+  <details>
+    <summary>这个 2026 师学通脚本免费吗？安全吗？</summary>
+    <p>MIT 开源、永久免费、无广告、无激活码、无统计上报；源码在 GitHub 可逐行审计，不读取或外传站点 Cookie。DeepSeek API Key 仅存本机 <code>GM_setValue</code>，只发送到你配置的接口。自动化可能违反平台规则，请自行评估账号与学习记录风险。</p>
+  </details>
+
+  <div class="warn"><strong>使用边界：</strong>本项目与师学通官方无关。验证码仅处理站点自身明文，不接第三方打码；请把标签页放在独立可见窗口，避免站点因 <code>document.hidden</code> 停止计时。</div>
+
+  <p>返回 <a href="./">项目主页</a>查看完整功能、FAQ 与 <a href="alternatives.html">同类脚本对比</a>。</p>
+</main>
+<footer>
+  <div class="wrap">
+    <p>MIT License © 2026 EazyLee30 · 最后更新 2026-12-08 · <a href="https://github.com/EazyLee30/teacher-video-next">GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>

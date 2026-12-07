@@ -5,7 +5,7 @@
 ## 标题
 
 ```
-师学通 / 教师网课程一键托管与学习助手（teacher.com.cn，含 cn2026 项目）
+师学通刷课 / 教师网一键托管助手（teacher.com.cn，含 cn202631006）
 ```
 
 英文备用标题：
@@ -17,7 +17,7 @@ Teacher.com.cn (Shixuetong) Autopilot & DeepSeek Study Assistant
 ## 简短描述（列表页一行）
 
 ```
-适配 office.teacher.com.cn 与全部 *.stu.teacher.com.cn：一键全自动托管，视频连播、未满学时循环补学、明文验证码自动填写与重试、小测自动提交、研修作业自动生成提交（DeepSeek BYOK）；MIT 开源、免费、无广告。
+适配 office.teacher.com.cn 与全部 *.stu.teacher.com.cn（含 cn202631006.stu.teacher.com.cn 等 2026 项目）：一键全自动托管，视频连播、未满学时循环补学、明文验证码自动填写与重试、小测自动提交、研修作业自动生成提交（DeepSeek BYOK）；MIT 开源、免费、无广告。
 ```
 
 ## 完整描述
@@ -27,7 +27,7 @@ Teacher.com.cn (Shixuetong) Autopilot & DeepSeek Study Assistant
 全国中小学教师继续教育网 / 师学通（teacher.com.cn）：
 - office.teacher.com.cn
 - 全部 *.stu.teacher.com.cn 子域名，包括 2026 项目 cn202631006.stu.teacher.com.cn，以及历年 tn*、cr* 项目
-无需按省份或年份修改域名。
+无需按省份或年份修改域名；cn202631006.stu.teacher.com.cn 可直接使用。
 
 【核心功能】
 1. 一键全自动：我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业，单标签页顺序执行；点击后无需再操作，直到面板显示全部完成。
@@ -59,7 +59,7 @@ GitHub: https://github.com/EazyLee30/teacher-video-next
 师学通, 师学通脚本, 师学通刷课, 教师继续教育, 全国中小学教师继续教育网, teacher.com.cn, cn202631006, 油猴脚本, Tampermonkey, ScriptCat, 自动连播, 满学时, 验证码自动填写, DeepSeek, 教师网
 ```
 
-## 版本更新说明（v2.3.0）
+## 版本更新说明（v2.3.1）
 
 ```
 新增：一键全自动托管。任一页面点击「🚀 一键托管」后自动跑视频、补学、小测、作业并跨页跳转，直到面板显示完成。新增小测自动提交、研修作业自动生成/填入/提交（autoEssaySubmit）、暂停提示自动关闭与 3 秒续播、确认弹窗自动处理、fullAuto 队列状态持久化。仍保留 v2.2.0 明文验证码自动填写与失败换码重试；验证码仅读站点自身 #codespan，不 OCR、不截图、不接打码平台。未配置 DeepSeek Key 时遇到小测/作业会暂停提醒。

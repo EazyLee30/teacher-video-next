@@ -4,11 +4,11 @@
 // @name:zh-CN   师学通 / 教师网课程一键托管与学习助手 (teacher.com.cn)
 // @name:zh-TW   師學通 / 教師網課程一鍵託管與學習助手 (teacher.com.cn)
 // @namespace    https://github.com/EazyLee30/teacher-video-next
-// @version      2.3.0
-// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
-// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click full autopilot across projects, modules, course videos (loop-until-full-minutes replay & muted autoplay fallback), plaintext-captcha autofill with retries, automatic quiz answering/submission, and automatic essay generation/submission via BYOK DeepSeek (deepseek-flash). Pauses only when no plaintext captcha exists or no API key is configured.
-// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
-// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業）。全自動模式點擊後無需再操作：自動連播、未滿學時循環補學、靜音兜底、明文驗證碼自動填寫與重試、小測自動作答提交、研修作業自動產生提交；僅無明文驗證碼或未設定 DeepSeek Key 時暫停提醒。內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）。
+// @version      2.3.1
+// @description  师学通刷课 / 教师网课程一键托管脚本（teacher.com.cn，含 cn202631006.stu.teacher.com.cn 等 2026 项目）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
+// @description:en Shixuetong / teacher.com.cn one-click autopilot userscript (including 2026 projects such as cn202631006.stu.teacher.com.cn): full-flow automation across projects, modules, videos, quizzes and essays. One click runs loop-until-full-minutes replay, muted autoplay fallback, plaintext-captcha autofill with retries, automatic quiz answering/submission, and automatic essay generation/submission via BYOK DeepSeek (deepseek-flash). Pauses only when no plaintext captcha exists or no API key is configured.
+// @description:zh-CN 师学通刷课 / 教师网课程一键托管脚本（teacher.com.cn，含 cn202631006.stu.teacher.com.cn 等 2026 项目）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业）。全自动模式点击后无需再操作：自动连播、未满 90 分钟循环补学、静音兜底、明文验证码自动填写与重试、小测自动作答提交、研修作业自动生成提交；仅无明文验证码或未配置 DeepSeek Key 时暂停提醒。内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）。
+// @description:zh-TW 師學通刷課 / 教師網課程一鍵託管腳本（teacher.com.cn，含 cn202631006.stu.teacher.com.cn 等 2026 專案）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業）。全自動模式點擊後無需再操作：自動連播、未滿學時循環補學、靜音兜底、明文驗證碼自動填寫與重試、小測自動作答提交、研修作業自動產生提交；僅無明文驗證碼或未設定 DeepSeek Key 時暫停提醒。內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）。
 // @author       EazyLee30
 // @license      MIT
 // @tag          师学通
@@ -17,8 +17,11 @@
 // @tag          自动连播
 // @tag          验证码自动填写
 // @tag          一键托管
+// @tag          刷课
+// @tag          cn202631006
 // @tag          DeepSeek
-// @homepageURL  https://github.com/EazyLee30/teacher-video-next
+// @homepageURL  https://eazylee.si/teacher-video-next/
+// @source       https://github.com/EazyLee30/teacher-video-next
 // @supportURL   https://github.com/EazyLee30/teacher-video-next/issues
 // @match        https://office.teacher.com.cn/views/learningViews/myOffice/index.html*
 // @match        https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*

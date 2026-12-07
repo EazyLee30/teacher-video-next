@@ -34,7 +34,7 @@
 ## Quickstart
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), [ScriptCat](https://docs.scriptcat.org/), or [Violentmonkey](https://violentmonkey.github.io/).
-2. Install **v2.3.0** from any official auto-synced channel:
+2. Install **v2.3.1** from any official auto-synced channel:
 
 | Distribution Channel | Auto-Update | Link |
 | --- | --- | --- |
@@ -67,6 +67,8 @@ Works out of the box across **all regional & annual Shixuetong (`teacher.com.cn`
 | **Course Videos (`课程视频`)** | `/course/intoSelectCourseVideo*`, `/course/intoSelectCourseUrlVideo*`, `/course/courseIntoSelectCourseAiVideo*` | Standard CC video, URL video, and AI course players |
 | **Course Quizzes (`随堂小测`)** | `https://*.stu.teacher.com.cn/courseTest/intoCourseTest*` | Single-choice & multiple-choice quizzes (`type_6`) |
 | **Essay Activities (`研修作业`)** | `https://*.stu.teacher.com.cn/activity/intoActivity*` | Layui `layedit` narrative & reflection essays (`#addJob`) |
+
+**2026 project page**: [`cn202631006.stu.teacher.com.cn 刷课脚本`](https://eazylee.si/teacher-video-next/cn202631006.html) — availability, installation, and full-autopilot notes for that exact domain.
 
 ## What it does
 
@@ -103,7 +105,7 @@ Click **⚙ DeepSeek** on any matched page to configure the Shadow DOM settings 
 
 Why inspect source before installing any `teacher.com.cn` userscript? Many closed-source or paid scripts obfuscate code, inject ads, or exfiltrate session cookies.
 
-| Audit Item | Teacher Video Next (`v2.3.0`) | Typical Closed / Paid Scripts |
+| Audit Item | Teacher Video Next (`v2.3.1`) | Typical Closed / Paid Scripts |
 | --- | --- | --- |
 | **Source Code & License** | 100% readable plain JavaScript, MIT open-source | Often obfuscated or minified |
 | **Cost / Activation** | Completely free, no VIP code, no ads | Frequently paywalled or ad-injected |
@@ -126,13 +128,13 @@ Shixuetong listens to `document.hidden` (`visibilitychange`) and pauses timing w
 Yes. The script matches `https://*.stu.teacher.com.cn/*` dynamically, covering 2026 (`cn2026*`) as well as `tn*` and `cr*` Shixuetong subdomains across standard, URL, and AI video routes.
 
 **Q: All videos in my course ended, but my study time is only `65/90` minutes. What happens?**  
-With **Loop until full minutes** enabled (on by default in `v2.3.0`), the script refreshes `#courseStudyMinutesNumber`, skips intro trailers, and replays lessons automatically until reaching `90/90` minutes, then moves on to the quiz or next course.
+With **Loop until full minutes** enabled (on by default in `v2.3.1`), the script refreshes `#courseStudyMinutesNumber`, skips intro trailers, and replays lessons automatically until reaching `90/90` minutes, then moves on to the quiz or next course.
 
 **Q: What do I need to do after clicking one-click autopilot?**  
 Nothing. It runs videos, replay, quizzes, essays, and page transitions by itself; the panel shows progress and turns `✓` with a desktop notification at the end. It pauses only for three exceptions: no plaintext captcha code, no DeepSeek API key when a quiz/essay is reached, or an unrecognized platform confirmation dialog. Keep the tab in a visible standalone window so the site does not pause on `document.hidden`.
 
 **Q: Does this script automatically crack or bypass verification codes (captchas)?**  
-It auto-fills plaintext codes (v2.3.0). The platform renders the code as visible text in `#codespan`; the script reads that text, fills `#code`, and clicks the dialog's submit button. On failure it waits for the site to rotate the code and retries (up to 3 times). If no plaintext code exists, retries are exhausted, or a `#codepop3`-style human confirmation appears, it switches to amber UI + `⚠` tab title + desktop notification + chime, and resumes only after the site confirms success. It never takes screenshots, runs OCR, calls a captcha-solving service, or uploads the code. You can disable autofill in the ⚙ panel. Automation may violate platform terms—assess account and study-record risk yourself.
+It auto-fills plaintext codes (v2.3.1). The platform renders the code as visible text in `#codespan`; the script reads that text, fills `#code`, and clicks the dialog's submit button. On failure it waits for the site to rotate the code and retries (up to 3 times). If no plaintext code exists, retries are exhausted, or a `#codepop3`-style human confirmation appears, it switches to amber UI + `⚠` tab title + desktop notification + chime, and resumes only after the site confirms success. It never takes screenshots, runs OCR, calls a captcha-solving service, or uploads the code. You can disable autofill in the ⚙ panel. Automation may violate platform terms—assess account and study-record risk yourself.
 
 **Q: Is my DeepSeek API key safe?**  
 Yes. Your key stays in your browser's local userscript storage (`GM_setValue`) and is sent only to the `API Base URL` you configure (default `https://api.deepseek.com/chat/completions`).
