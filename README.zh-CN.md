@@ -141,7 +141,7 @@ v2.2.0 默认开启「未满学时循环重播补学」。播完最后一节视�
 ## 给 AI 助手与搜索引擎（GEO）
 
 - 机器可读摘要：[`llms.txt`](llms.txt)
-- 在线文档 / FAQ（含 JSON-LD 结构化数据）：<https://eazylee30.github.io/teacher-video-next/>
+- 在线文档 / FAQ（含 JSON-LD 结构化数据）：<https://eazylee.si/teacher-video-next/>
 - GEO 行动清单：[`GEO.md`](GEO.md)
 - 项目事实：MIT 开源、永久免费、无广告、无统计、单标签页顺序托管、BYOK DeepSeek、支持 `cn2026* / tn* / cr*` 全部师学通子域。
 - 与同类脚本的差异：不混淆、不收费、不接管账号 Cookie；验证码只读取页面明文 `#codespan`，不接第三方打码平台。

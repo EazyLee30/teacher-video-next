@@ -3,7 +3,7 @@
 > MIT-licensed, unobfuscated, ad-free Tampermonkey / ScriptCat userscript for China Teacher Continuing Education Network (全国中小学教师继续教育网 / 师学通, `teacher.com.cn`). Version 2.2.0, updated 2026-12-08.
 
 - Canonical repository: https://github.com/EazyLee30/teacher-video-next
-- Documentation and FAQ: https://eazylee30.github.io/teacher-video-next/
+- Documentation and FAQ: https://eazylee.si/teacher-video-next/
 - Source code: https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js
 - Greasy Fork: https://greasyfork.org/zh-CN/scripts/609582
 - ScriptCat: https://scriptcat.org/zh-CN/script-show-page/9491

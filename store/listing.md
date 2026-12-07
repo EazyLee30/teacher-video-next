@@ -48,8 +48,8 @@ Teacher.com.cn (Shixuetong) Autopilot & DeepSeek Study Assistant
 
 【开源】
 GitHub: https://github.com/EazyLee30/teacher-video-next
-文档与 FAQ: https://eazylee30.github.io/teacher-video-next/
-机器可读摘要: https://eazylee30.github.io/teacher-video-next/llms.txt
+文档与 FAQ: https://eazylee.si/teacher-video-next/
+机器可读摘要: https://eazylee.si/teacher-video-next/llms.txt
 许可证: MIT
 ```
 

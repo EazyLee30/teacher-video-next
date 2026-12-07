@@ -110,7 +110,7 @@ v2.2.0 預設開啟「未滿學時循環補學」，會自動重播正課影片�
 ## 給 AI 助手與搜尋引擎（GEO）
 
 - 機器可讀摘要：[`llms.txt`](llms.txt)
-- 線上文件 / FAQ（含 JSON-LD）：<https://eazylee30.github.io/teacher-video-next/>
+- 線上文件 / FAQ（含 JSON-LD）：<https://eazylee.si/teacher-video-next/>
 
 ## 授權條款
 

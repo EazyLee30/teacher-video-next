@@ -18,9 +18,9 @@
 
 线上地址（GitHub Pages，分支 `main`，目录 `/docs`）：
 
-- <https://eazylee30.github.io/teacher-video-next/>
-- <https://eazylee30.github.io/teacher-video-next/alternatives.html>
-- <https://eazylee30.github.io/teacher-video-next/llms.txt>
+- <https://eazylee.si/teacher-video-next/>
+- <https://eazylee.si/teacher-video-next/alternatives.html>
+- <https://eazylee.si/teacher-video-next/llms.txt>
 
 ## 站外动作（按优先级）
 
