@@ -1,0 +1,1763 @@
+// ==UserScript==
+// @name         教师网课程连播与学习助手
+// @name:en      Teacher.com.cn Auto-Next & DeepSeek Study Assistant
+// @name:zh-CN   教师网课程连播与学习助手
+// @name:zh-TW   教師網課程連播與學習助手
+// @namespace    https://github.com/EazyLee30/teacher-video-next
+// @version      2.0.0
+// @description  支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
+// @description:en End-to-end course progression across teacher.com.cn (My Office → Study Plans → Course Videos → Quizzes → Essay Assignments), with safe captcha alerts, verified-only resume, and user-configured DeepSeek API assistance for multiple-choice quizzes and optional essay drafting.
+// @description:zh-CN 支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
+// @description:zh-TW 支援「我的辦公室 → 學習計畫模組 → 課程影片 → 隨堂小測 → 研修作業」全流程順序學習；遇到驗證碼彈窗提醒手動驗證並於確認通過後自動續播；支援於彈窗設定自己的 DeepSeek API 協助作答選擇題與撰寫小作文草稿（作文可選 DeepSeek 生成或手動貼上）。
+// @author       EazyLee30
+// @license      MIT
+// @homepageURL  https://github.com/EazyLee30/teacher-video-next
+// @supportURL   https://github.com/EazyLee30/teacher-video-next/issues
+// @match        https://office.teacher.com.cn/views/learningViews/myOffice/index.html*
+// @match        https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*
+// @match        https://*.stu.teacher.com.cn/course/intoSelectCourseVideo*
+// @match        https://*.stu.teacher.com.cn/courseTest/intoCourseTest*
+// @match        https://*.stu.teacher.com.cn/activity/intoActivity*
+// @run-at       document-idle
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @grant        GM_xmlhttpRequest
+// @connect      api.deepseek.com
+// @connect      *
+// @noframes
+// ==/UserScript==
+
+(() => {
+  'use strict';
+
+  const PANEL_ID = 'teacher-video-next';
+  if (document.getElementById(PANEL_ID)) return;
+
+  const host = location.hostname;
+  const path = location.pathname;
+  const isOfficePage = host === 'office.teacher.com.cn' && path.startsWith('/views/learningViews/myOffice/index.html');
+  const isStuHost = /^[^.]+\.stu\.teacher\.com\.cn$/.test(host);
+  const isPlanPage = isStuHost && path === '/studyPlan/intoStudentStudy';
+  const isVideoPage = isStuHost && path === '/course/intoSelectCourseVideo';
+  const isQuizPage = isStuHost && path === '/courseTest/intoCourseTest';
+  const isActivityPage = isStuHost && path === '/activity/intoActivity';
+
+  if (!isOfficePage && !isPlanPage && !isVideoPage && !isQuizPage && !isActivityPage) return;
+
+  const SETTINGS_KEY = 'tvn_settings_v2';
+  const QUEUE_KEY = 'tvn_queue_v2';
+
+  const DEFAULT_SETTINGS = {
+    apiKey: '',
+    apiBaseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    autoNextCourse: true,
+    autoQuiz: true,
+    autoSubmitQuiz: false,
+    essayPromptExtra: '请结合中小学一线教学实践撰写，结构清晰、语言自然真诚，约 500-800 字。'
+  };
+
+  const DEFAULT_QUEUE = {
+    active: false,
+    scope: 'course', // 'all' | 'module' | 'course'
+    officeUrl: '',
+    modules: [],
+    currentModuleIndex: 0,
+    planUrl: '',
+    returnCourseUrl: '',
+    completedCourses: [],
+    completedQuizzes: [],
+    completedActivities: []
+  };
+
+  function storeGet(key, fallback) {
+    try {
+      if (typeof GM_getValue === 'function') {
+        const val = GM_getValue(key, null);
+        if (val !== null && val !== undefined) {
+          return typeof val === 'string' ? JSON.parse(val) : val;
+        }
+      }
+    } catch {}
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return JSON.parse(JSON.stringify(fallback));
+  }
+
+  function storeSet(key, value) {
+    const serialized = JSON.stringify(value);
+    try {
+      if (typeof GM_setValue === 'function') GM_setValue(key, serialized);
+    } catch {}
+    try {
+      localStorage.setItem(key, serialized);
+    } catch {}
+  }
+
+  function getSettings() {
+    return { ...DEFAULT_SETTINGS, ...storeGet(SETTINGS_KEY, DEFAULT_SETTINGS) };
+  }
+
+  function saveSettings(patch) {
+    const next = { ...getSettings(), ...patch };
+    storeSet(SETTINGS_KEY, next);
+    return next;
+  }
+
+  function getQueue() {
+    const q = { ...DEFAULT_QUEUE, ...storeGet(QUEUE_KEY, DEFAULT_QUEUE) };
+    q.modules = Array.isArray(q.modules) ? q.modules : [];
+    q.completedCourses = Array.isArray(q.completedCourses) ? q.completedCourses : [];
+    q.completedQuizzes = Array.isArray(q.completedQuizzes) ? q.completedQuizzes : [];
+    q.completedActivities = Array.isArray(q.completedActivities) ? q.completedActivities : [];
+    return q;
+  }
+
+  function saveQueue(patch) {
+    const next = { ...getQueue(), ...patch };
+    storeSet(QUEUE_KEY, next);
+    return next;
+  }
+
+  function pushUnique(list, item) {
+    if (!item) return list;
+    return list.includes(item) ? list : [...list, item];
+  }
+
+  function visible(element) {
+    return !!element && element.getClientRects().length > 0 &&
+      getComputedStyle(element).visibility === 'visible';
+  }
+
+  function notifyUser(title, body) {
+    try {
+      if (typeof Notification === 'function' && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    } catch {}
+  }
+
+  function requestNotifyPermission() {
+    try {
+      if (typeof Notification === 'function' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    } catch {}
+  }
+
+  function playAlertTone() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.16);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 500);
+    } catch {}
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function textToParagraphHtml(text) {
+    return String(text ?? '')
+      .split(/\r?\n+/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => `<p>${escapeHtml(line)}</p>`)
+      .join('');
+  }
+
+  function httpPostJson(url, headers, body) {
+    return new Promise((resolve, reject) => {
+      const payload = JSON.stringify(body);
+      if (typeof GM_xmlhttpRequest === 'function') {
+        GM_xmlhttpRequest({
+          method: 'POST',
+          url,
+          headers: { 'Content-Type': 'application/json', ...headers },
+          data: payload,
+          timeout: 60_000,
+          onload: res => {
+            if (res.status >= 200 && res.status < 300) {
+              try {
+                resolve(JSON.parse(res.responseText));
+              } catch {
+                reject(new Error('接口返回非 JSON 内容'));
+              }
+            } else {
+              reject(new Error(`HTTP ${res.status}: ${(res.responseText || '').slice(0, 200)}`));
+            }
+          },
+          onerror: () => reject(new Error('网络请求失败，请检查 DeepSeek API 地址或网络')),
+          ontimeout: () => reject(new Error('DeepSeek 请求超时（60s）'))
+        });
+        return;
+      }
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: payload
+      })
+        .then(async res => {
+          const text = await res.text();
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+          return JSON.parse(text);
+        })
+        .then(resolve)
+        .catch(reject);
+    });
+  }
+
+  async function callDeepSeek(messages, { temperature = 0.2, maxTokens = 1600 } = {}) {
+    const settings = getSettings();
+    const apiKey = (settings.apiKey || '').trim();
+    if (!apiKey) {
+      throw new Error('NO_API_KEY');
+    }
+    const base = (settings.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl).trim().replace(/\/+$/, '');
+    const endpoint = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+    const data = await httpPostJson(
+      endpoint,
+      { Authorization: `Bearer ${apiKey}` },
+      {
+        model: (settings.model || DEFAULT_SETTINGS.model).trim(),
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        stream: false
+      }
+    );
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content) throw new Error('DeepSeek 返回内容为空');
+    return String(content).trim();
+  }
+
+  function extractJsonBlock(raw) {
+    const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const candidate = fenced ? fenced[1].trim() : raw.trim();
+    try {
+      return JSON.parse(candidate);
+    } catch {}
+    const arrStart = candidate.indexOf('[');
+    const arrEnd = candidate.lastIndexOf(']');
+    if (arrStart !== -1 && arrEnd > arrStart) {
+      try {
+        return JSON.parse(candidate.slice(arrStart, arrEnd + 1));
+      } catch {}
+    }
+    const objStart = candidate.indexOf('{');
+    const objEnd = candidate.lastIndexOf('}');
+    if (objStart !== -1 && objEnd > objStart) {
+      try {
+        return JSON.parse(candidate.slice(objStart, objEnd + 1));
+      } catch {}
+    }
+    throw new Error('无法解析 DeepSeek 返回的 JSON：' + candidate.slice(0, 140));
+  }
+
+  // ==================== Shared Shadow DOM UI ====================
+  const panel = document.createElement('aside');
+  panel.id = PANEL_ID;
+  panel.setAttribute('aria-label', '教师网课程连播');
+  const shadow = panel.attachShadow({ mode: 'open' });
+  shadow.innerHTML = `
+    <style>
+      :host {
+        position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
+        max-width: calc(100vw - 32px); color: #181818;
+        font: 14px/20px Geist, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      }
+      .panel {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 12px;
+        background: #fff; box-shadow: 0 6px 20px rgba(15, 23, 42, .14);
+        transition: background .15s ease, border-color .15s ease;
+      }
+      .panel[data-tone="alert"] {
+        background: #fffbeb; border-color: #f59e0b; color: #92400e;
+      }
+      .panel[data-tone="done"] {
+        background: #f0fdf4; border-color: #22c55e; color: #166534;
+      }
+      button {
+        border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer;
+        color: #fff; background: #1e40af; font: inherit; font-weight: 600;
+        white-space: nowrap;
+      }
+      button:hover { background: #1e3a8a; }
+      button:active { transform: scale(.98); }
+      button:disabled { opacity: .55; cursor: not-allowed; }
+      button.secondary {
+        color: #1f2937; background: #f3f4f6; border: 1px solid #d1d5db; font-weight: 500;
+      }
+      button.secondary:hover { background: #e5e7eb; }
+      button.success { background: #15803d; }
+      button.success:hover { background: #166534; }
+      button.danger { background: #b91c1c; }
+      button.danger:hover { background: #991b1b; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+        outline: 2px solid #1e40af; outline-offset: 2px;
+      }
+      [role="status"] { font-weight: 500; }
+      .backdrop {
+        position: fixed; inset: 0; z-index: 2147483001;
+        display: none; align-items: center; justify-content: center;
+        padding: 16px; background: rgba(15, 23, 42, .48);
+        backdrop-filter: blur(2px);
+      }
+      .backdrop.open { display: flex; }
+      .modal {
+        width: min(640px, 96vw); max-height: 88vh; overflow: auto;
+        background: #fff; color: #111827; border-radius: 14px;
+        border: 1px solid #e5e7eb; box-shadow: 0 20px 50px rgba(0, 0, 0, .28);
+        padding: 18px 20px; box-sizing: border-box;
+      }
+      .modal-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb;
+      }
+      .modal-title { margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+      .modal-close {
+        background: transparent; color: #6b7280; padding: 4px 8px; font-size: 18px; line-height: 1;
+      }
+      .modal-close:hover { background: #f3f4f6; color: #111827; }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+      .field input[type="text"], .field input[type="password"], .field input[type="url"], .field select, .field textarea {
+        width: 100%; box-sizing: border-box; padding: 8px 10px;
+        border: 1px solid #d1d5db; border-radius: 8px; font: inherit; color: #111827; background: #fff;
+      }
+      .field textarea { min-height: 130px; resize: vertical; line-height: 1.55; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .row > input { flex: 1 1 200px; }
+      .checks { display: grid; gap: 8px; margin: 12px 0; }
+      .check-item {
+        display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #374151; cursor: pointer;
+      }
+      .check-item input { margin-top: 3px; }
+      .hint { font-size: 12px; color: #6b7280; margin-top: 4px; }
+      .prompt-box {
+        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+        padding: 10px 12px; font-size: 13px; color: #334155; max-height: 140px;
+        overflow: auto; white-space: pre-wrap; margin-bottom: 12px;
+      }
+      .modal-msg {
+        font-size: 13px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; display: none;
+      }
+      .modal-msg.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+      .modal-msg.ok { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+      .modal-msg.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+      .modal-footer {
+        display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+        margin-top: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb;
+      }
+      .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+      .tab-btn {
+        background: #f1f5f9; color: #334155; font-size: 13px; padding: 6px 12px; border-radius: 8px;
+      }
+      .tab-btn.active { background: #1e40af; color: #fff; }
+      .module-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; margin-bottom: 12px; }
+      .module-row {
+        display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+        border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px;
+      }
+    </style>
+    <div class="panel" data-tone="">
+      <button type="button" id="tvn-primary" aria-pressed="false">开启连播</button>
+      <button type="button" id="tvn-extra" class="secondary" style="display:none"></button>
+      <button type="button" id="tvn-settings" class="secondary" title="配置 DeepSeek API 与自动学习选项">⚙ DeepSeek</button>
+      <span role="status" id="tvn-status"></span>
+    </div>
+    <div class="backdrop" id="tvn-settings-backdrop" role="dialog" aria-modal="true" aria-label="DeepSeek 与刷课设置">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 class="modal-title">DeepSeek API 与全流程学习设置</h2>
+          <button type="button" class="modal-close" id="tvn-settings-close" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-msg" id="tvn-settings-msg"></div>
+        <div class="field">
+          <label for="tvn-api-key">DeepSeek API Key（仅保存在本机油猴存储中）</label>
+          <div class="row">
+            <input type="password" id="tvn-api-key" placeholder="sk-..." autocomplete="off">
+            <button type="button" class="secondary" id="tvn-toggle-key">显示</button>
+          </div>
+          <div class="hint">用于「随堂小测」选择题作答，以及「研修作业」小作文可选草稿生成。</div>
+        </div>
+        <div class="field">
+          <label for="tvn-api-base">API Base URL（默认官方 DeepSeek，兼容 OpenAI 格式中转）</label>
+          <input type="url" id="tvn-api-base" placeholder="https://api.deepseek.com/v1">
+        </div>
+        <div class="field">
+          <label for="tvn-model">模型名称</label>
+          <input type="text" id="tvn-model" list="tvn-model-presets" placeholder="deepseek-chat">
+          <datalist id="tvn-model-presets">
+            <option value="deepseek-chat"></option>
+            <option value="deepseek-reasoner"></option>
+          </datalist>
+        </div>
+        <div class="checks">
+          <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程播完后，自动返回学习计划并进入下一门未完成课程</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程视频播完后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-submit-quiz"><span>选择题全部填答完成后自动提交并返回继续下一门（关闭则填好后停下供你核对）</span></label>
+        </div>
+        <div class="field">
+          <label for="tvn-essay-extra">小作文默认提示要求（可按学科微调）</label>
+          <input type="text" id="tvn-essay-extra" placeholder="例如：结合初中信息科技教学实践，约 600 字">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary" id="tvn-test-api">测试连通性</button>
+          <button type="button" class="secondary" id="tvn-reset-queue">重置队列状态</button>
+          <button type="button" id="tvn-save-settings">保存设置</button>
+        </div>
+      </div>
+    </div>
+    <div class="backdrop" id="tvn-modal-backdrop" role="dialog" aria-modal="true" aria-label="学习助手弹窗">
+      <div class="modal" id="tvn-modal-body"></div>
+    </div>`;
+  document.body.append(panel);
+
+  const box = shadow.querySelector('.panel');
+  const primaryBtn = shadow.querySelector('#tvn-primary');
+  const extraBtn = shadow.querySelector('#tvn-extra');
+  const settingsBtn = shadow.querySelector('#tvn-settings');
+  const statusEl = shadow.querySelector('#tvn-status');
+  const settingsBackdrop = shadow.querySelector('#tvn-settings-backdrop');
+  const settingsMsg = shadow.querySelector('#tvn-settings-msg');
+  const customBackdrop = shadow.querySelector('#tvn-modal-backdrop');
+  const customBody = shadow.querySelector('#tvn-modal-body');
+
+  const originalTitle = document.title;
+
+  function setTone(tone) {
+    if (box.dataset.tone !== tone) box.dataset.tone = tone;
+  }
+
+  function showStatus(message, { prefix = '▶', tone = '', syncTitle = false } = {}) {
+    if (statusEl.textContent !== message) statusEl.textContent = message;
+    setTone(tone);
+    if (syncTitle) {
+      const nextTitle = prefix ? `${prefix} ${message} - ${originalTitle}` : originalTitle;
+      if (document.title !== nextTitle) document.title = nextTitle;
+    }
+  }
+
+  function setSettingsNotice(type, text) {
+    settingsMsg.className = 'modal-msg' + (type ? ' ' + type : '');
+    settingsMsg.textContent = text || '';
+  }
+
+  let onSettingsSavedCallback = null;
+
+  function openSettingsModal(noticeText = '', onSaved = null) {
+    const s = getSettings();
+    shadow.querySelector('#tvn-api-key').value = s.apiKey || '';
+    shadow.querySelector('#tvn-api-key').type = 'password';
+    shadow.querySelector('#tvn-toggle-key').textContent = '显示';
+    shadow.querySelector('#tvn-api-base').value = s.apiBaseUrl || DEFAULT_SETTINGS.apiBaseUrl;
+    shadow.querySelector('#tvn-model').value = s.model || DEFAULT_SETTINGS.model;
+    shadow.querySelector('#tvn-auto-next-course').checked = !!s.autoNextCourse;
+    shadow.querySelector('#tvn-auto-quiz').checked = !!s.autoQuiz;
+    shadow.querySelector('#tvn-auto-submit-quiz').checked = !!s.autoSubmitQuiz;
+    shadow.querySelector('#tvn-essay-extra').value = s.essayPromptExtra || DEFAULT_SETTINGS.essayPromptExtra;
+    onSettingsSavedCallback = onSaved;
+    setSettingsNotice(noticeText ? 'info' : '', noticeText);
+    settingsBackdrop.classList.add('open');
+  }
+
+  function closeSettingsModal() {
+    settingsBackdrop.classList.remove('open');
+    onSettingsSavedCallback = null;
+  }
+
+  settingsBtn.addEventListener('click', () => openSettingsModal());
+  shadow.querySelector('#tvn-settings-close').addEventListener('click', closeSettingsModal);
+  settingsBackdrop.addEventListener('click', e => {
+    if (e.target === settingsBackdrop) closeSettingsModal();
+  });
+
+  shadow.querySelector('#tvn-toggle-key').addEventListener('click', () => {
+    const input = shadow.querySelector('#tvn-api-key');
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    shadow.querySelector('#tvn-toggle-key').textContent = showing ? '显示' : '隐藏';
+  });
+
+  shadow.querySelector('#tvn-save-settings').addEventListener('click', () => {
+    const saved = saveSettings({
+      apiKey: shadow.querySelector('#tvn-api-key').value.trim(),
+      apiBaseUrl: shadow.querySelector('#tvn-api-base').value.trim() || DEFAULT_SETTINGS.apiBaseUrl,
+      model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model,
+      autoNextCourse: shadow.querySelector('#tvn-auto-next-course').checked,
+      autoQuiz: shadow.querySelector('#tvn-auto-quiz').checked,
+      autoSubmitQuiz: shadow.querySelector('#tvn-auto-submit-quiz').checked,
+      essayPromptExtra: shadow.querySelector('#tvn-essay-extra').value.trim() || DEFAULT_SETTINGS.essayPromptExtra
+    });
+    setSettingsNotice('ok', '设置已保存到本机油猴存储');
+    const cb = onSettingsSavedCallback;
+    setTimeout(() => {
+      closeSettingsModal();
+      if (cb) cb(saved);
+    }, 350);
+  });
+
+  shadow.querySelector('#tvn-test-api').addEventListener('click', async () => {
+    saveSettings({
+      apiKey: shadow.querySelector('#tvn-api-key').value.trim(),
+      apiBaseUrl: shadow.querySelector('#tvn-api-base').value.trim() || DEFAULT_SETTINGS.apiBaseUrl,
+      model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model
+    });
+    setSettingsNotice('info', '正在测试 DeepSeek API 连接...');
+    try {
+      const reply = await callDeepSeek(
+        [{ role: 'user', content: '请只回复 OK' }],
+        { temperature: 0, maxTokens: 16 }
+      );
+      setSettingsNotice('ok', `连接成功！模型响应：${reply.slice(0, 40)}`);
+    } catch (err) {
+      setSettingsNotice('err', err.message === 'NO_API_KEY' ? '请先输入 API Key' : `连接失败：${err.message}`);
+    }
+  });
+
+  shadow.querySelector('#tvn-reset-queue').addEventListener('click', () => {
+    storeSet(QUEUE_KEY, DEFAULT_QUEUE);
+    setSettingsNotice('ok', '已清空项目/模块队列与本次完成缓存');
+  });
+
+  // ==================== Level 1: 我的办公室 ====================
+  function initOfficePage() {
+    primaryBtn.textContent = '开始全项目刷课';
+    extraBtn.style.display = 'inline-block';
+    extraBtn.textContent = '选择模块';
+
+    const scanModules = () => {
+      const buttons = [...document.querySelectorAll('#project-shixuetong-list .button-item')].filter(visible);
+      return buttons.map((el, idx) => ({
+        id: `${el.dataset.projectid || 'p'}_${el.dataset.studycircleid || idx}_${el.dataset.userid || ''}`,
+        title: el.textContent.replace(/\s+/g, ' ').trim(),
+        projectId: el.dataset.projectid || '',
+        userId: el.dataset.userid || '',
+        studyCircleId: el.dataset.studycircleid || '',
+        el
+      }));
+    };
+
+    const launchModule = target => {
+      const found = scanModules().find(m => m.id === target.id || m.title === target.title);
+      if (!found) {
+        saveQueue({ active: false });
+        showStatus('未找到待学习的模块入口，已暂停', { prefix: '⚠', tone: 'alert', syncTitle: true });
+        return;
+      }
+      showStatus(`正在进入：${found.title.slice(0, 18)}...`, { prefix: '▶', syncTitle: true });
+      found.el.click();
+    };
+
+    const openModulePicker = () => {
+      const mods = scanModules();
+      if (!mods.length) {
+        showStatus('未检测到进行中的项目模块，请稍候加载', { tone: 'alert' });
+        return;
+      }
+      customBody.innerHTML = `
+        <div class="modal-header">
+          <h2 class="modal-title">选择要顺序学习的项目模块</h2>
+          <button type="button" class="modal-close" id="tvn-pick-close">×</button>
+        </div>
+        <div class="hint" style="margin-bottom:10px">将按勾选顺序依次进入每个模块，逐个刷完视频、可选用 DeepSeek 作答选择题，遇到小作文时弹窗让你选择生成或粘贴。</div>
+        <div class="module-list">
+          ${mods.map((m, i) => `
+            <label class="module-row">
+              <input type="checkbox" data-idx="${i}" checked>
+              <span>${escapeHtml(m.title)}</span>
+            </label>`).join('')}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary" id="tvn-pick-cancel">取消</button>
+          <button type="button" id="tvn-pick-start">开始顺序学习</button>
+        </div>`;
+      customBackdrop.classList.add('open');
+      const close = () => customBackdrop.classList.remove('open');
+      customBody.querySelector('#tvn-pick-close').onclick = close;
+      customBody.querySelector('#tvn-pick-cancel').onclick = close;
+      customBody.querySelector('#tvn-pick-start').onclick = () => {
+        requestNotifyPermission();
+        const picked = [...customBody.querySelectorAll('input[type="checkbox"]:checked')]
+          .map(cb => mods[Number(cb.dataset.idx)])
+          .filter(Boolean)
+          .map(({ id, title, projectId, userId, studyCircleId }) => ({
+            id, title, projectId, userId, studyCircleId, done: false
+          }));
+        if (!picked.length) return;
+        close();
+        saveQueue({
+          active: true,
+          scope: 'all',
+          officeUrl: location.href,
+          modules: picked,
+          currentModuleIndex: 0,
+          planUrl: '',
+          returnCourseUrl: '',
+          completedCourses: [],
+          completedQuizzes: [],
+          completedActivities: []
+        });
+        launchModule(picked[0]);
+      };
+    };
+
+    extraBtn.addEventListener('click', openModulePicker);
+
+    primaryBtn.addEventListener('click', () => {
+      const q = getQueue();
+      if (q.active && q.scope === 'all') {
+        saveQueue({ active: false });
+        primaryBtn.textContent = '开始全项目刷课';
+        primaryBtn.setAttribute('aria-pressed', 'false');
+        showStatus('已停止全项目自动刷课', { prefix: '', syncTitle: true });
+        return;
+      }
+      requestNotifyPermission();
+      const mods = scanModules();
+      if (!mods.length) {
+        showStatus('项目列表尚未加载完成，请稍后再试', { tone: 'alert' });
+        return;
+      }
+      const list = mods.map(({ id, title, projectId, userId, studyCircleId }) => ({
+        id, title, projectId, userId, studyCircleId, done: false
+      }));
+      saveQueue({
+        active: true,
+        scope: 'all',
+        officeUrl: location.href,
+        modules: list,
+        currentModuleIndex: 0,
+        planUrl: '',
+        returnCourseUrl: '',
+        completedCourses: [],
+        completedQuizzes: [],
+        completedActivities: []
+      });
+      primaryBtn.textContent = '停止全项目刷课';
+      primaryBtn.setAttribute('aria-pressed', 'true');
+      launchModule(list[0]);
+    });
+
+    // Auto-continue to next module when returning to My Office with an active queue
+    let waited = 0;
+    const poll = setInterval(() => {
+      const mods = scanModules();
+      waited += 500;
+      if (!mods.length && waited < 15_000) return;
+      clearInterval(poll);
+      const q = getQueue();
+      if (q.active && q.scope === 'all' && q.modules.length) {
+        const nextIdx = q.modules.findIndex(m => !m.done);
+        if (nextIdx === -1) {
+          saveQueue({ active: false });
+          primaryBtn.textContent = '开始全项目刷课';
+          showStatus('所有选中项目模块均已完成', { prefix: '✓', tone: 'done', syncTitle: true });
+          notifyUser('教师网学习助手', '所有选中的项目模块已全部完成！');
+          return;
+        }
+        saveQueue({ currentModuleIndex: nextIdx });
+        primaryBtn.textContent = '停止全项目刷课';
+        primaryBtn.setAttribute('aria-pressed', 'true');
+        showStatus(`即将进入下一模块 (${nextIdx + 1}/${q.modules.length})...`, { prefix: '▶', syncTitle: true });
+        setTimeout(() => {
+          if (getQueue().active) launchModule(q.modules[nextIdx]);
+        }, 1200);
+      } else if (mods.length) {
+        showStatus(`检测到 ${mods.length} 个进行中模块`);
+      }
+    }, 500);
+  }
+
+  // ==================== Level 2: 学习计划（模块列表） ====================
+  function initPlanPage() {
+    primaryBtn.textContent = '刷完本模块';
+
+    const scanPlanTasks = () => {
+      const seenCourse = new Set();
+      const courses = [];
+      for (const a of document.querySelectorAll('a[href*="intoSelectCourseVideo"]')) {
+        if (!visible(a)) continue;
+        const href = a.href;
+        const qs = new URLSearchParams(new URL(href).search);
+        const key = qs.get('studyPlanLinkId') || qs.get('courseId') || href;
+        if (seenCourse.has(key)) continue;
+        seenCourse.add(key);
+        const row = a.closest('li, tr, .plan-item, .course-item, div[class]') || a.parentElement;
+        const rowText = (row?.textContent || a.textContent || '').replace(/\s+/g, ' ').trim();
+        const done = /已完成|已合格|100%/.test(rowText);
+        courses.push({ key, title: a.textContent.trim() || rowText.slice(0, 30), href, done, rowText });
+      }
+
+      const seenAct = new Set();
+      const activities = [];
+      for (const a of document.querySelectorAll('a[href*="activity/intoActivity"]')) {
+        if (!visible(a)) continue;
+        const href = a.href;
+        const qs = new URLSearchParams(new URL(href).search);
+        const key = qs.get('activityLinkId') || qs.get('activityId') || qs.get('id') || href;
+        if (seenAct.has(key)) continue;
+        seenAct.add(key);
+        const row = a.closest('li, tr, .plan-item, .course-item, div[class]') || a.parentElement;
+        const rowText = (row?.textContent || a.textContent || '').replace(/\s+/g, ' ').trim();
+        const done = /已完成|已提交|已合格|优秀|良好/.test(rowText);
+        activities.push({ key, title: a.textContent.trim() || rowText.slice(0, 30), href, done, rowText });
+      }
+      return { courses, activities };
+    };
+
+    const advancePlan = () => {
+      const q = getQueue();
+      if (!q.active) return;
+      saveQueue({ planUrl: location.href });
+      const { courses, activities } = scanPlanTasks();
+      const nextCourse = courses.find(c => !c.done && !q.completedCourses.includes(c.key));
+      if (nextCourse) {
+        const doneCount = courses.filter(c => c.done || q.completedCourses.includes(c.key)).length;
+        showStatus(`正在进入课程 (${doneCount + 1}/${courses.length})：${nextCourse.title.slice(0, 14)}`, {
+          prefix: '▶',
+          syncTitle: true
+        });
+        setTimeout(() => {
+          if (getQueue().active) location.href = nextCourse.href;
+        }, 1200);
+        return;
+      }
+
+      const nextActivity = activities.find(a => !a.done && !q.completedActivities.includes(a.key));
+      if (nextActivity) {
+        showStatus(`视频课已完成，正在前往作业：${nextActivity.title.slice(0, 14)}`, {
+          prefix: '▶',
+          syncTitle: true
+        });
+        setTimeout(() => {
+          if (getQueue().active) location.href = nextActivity.href;
+        }, 1200);
+        return;
+      }
+
+      // Entire module finished!
+      if (q.scope === 'all' && q.modules.length) {
+        const updatedModules = q.modules.map((m, idx) =>
+          idx === q.currentModuleIndex ? { ...m, done: true } : m
+        );
+        const hasMore = updatedModules.some(m => !m.done);
+        saveQueue({
+          modules: updatedModules,
+          completedCourses: [],
+          completedQuizzes: [],
+          completedActivities: [],
+          active: hasMore
+        });
+        if (hasMore && q.officeUrl) {
+          showStatus('本模块已完成，正在返回办公室切换下一模块...', { prefix: '✓', tone: 'done', syncTitle: true });
+          setTimeout(() => { location.href = q.officeUrl; }, 1500);
+          return;
+        }
+      }
+
+      saveQueue({ active: false });
+      primaryBtn.textContent = '刷完本模块';
+      primaryBtn.setAttribute('aria-pressed', 'false');
+      showStatus('本模块所有课程与活动已全部处理完成', { prefix: '✓', tone: 'done', syncTitle: true });
+      notifyUser('教师网学习助手', '当前学习模块的所有课程与活动已完成！');
+    };
+
+    primaryBtn.addEventListener('click', () => {
+      const q = getQueue();
+      if (q.active) {
+        saveQueue({ active: false });
+        primaryBtn.textContent = '刷完本模块';
+        primaryBtn.setAttribute('aria-pressed', 'false');
+        showStatus('已停止模块自动学习', { prefix: '', syncTitle: true });
+        return;
+      }
+      requestNotifyPermission();
+      saveQueue({
+        active: true,
+        scope: q.scope === 'all' && q.modules.length ? 'all' : 'module',
+        planUrl: location.href
+      });
+      primaryBtn.textContent = '停止模块刷课';
+      primaryBtn.setAttribute('aria-pressed', 'true');
+      advancePlan();
+    });
+
+    let waited = 0;
+    const poll = setInterval(() => {
+      const { courses, activities } = scanPlanTasks();
+      waited += 500;
+      if (!courses.length && !activities.length && waited < 15_000) return;
+      clearInterval(poll);
+      const q = getQueue();
+      if (q.active) {
+        primaryBtn.textContent = '停止模块刷课';
+        primaryBtn.setAttribute('aria-pressed', 'true');
+        advancePlan();
+      } else {
+        const todoCourses = courses.filter(c => !c.done).length;
+        const todoActs = activities.filter(a => !a.done).length;
+        showStatus(`待学课程 ${todoCourses}/${courses.length} · 活动 ${todoActs}/${activities.length}`);
+      }
+    }, 500);
+  }
+
+  // ==================== Level 3: 课程视频页 ====================
+  function initVideoPage() {
+    const rowSelector = '.course-con li[data-fid]';
+    const videoSelector = '.playerContainer[data-ccvideoid] video[id^="cc_"], .playerContainer video:not(#videoopencv)';
+    const playerTimeout = 30_000;
+    const finishMessage = /^该视频已播放完成，系统已为您停止计时[!！。]?$/;
+    const finishButton = /^ok[,，]我知道了[!！。]?$/i;
+    const pauseNoticeMessage = /视频暂停，系统已为您停止计时/;
+    const verifySuccessToast = /验证码校验成功|校验成功/;
+    const verifyFailureToast = /验证码校验失败|请输入正确的验证码|请输入验证码/;
+
+    const qs = new URLSearchParams(location.search);
+    const currentCourseKey = qs.get('studyPlanLinkId') || qs.get('courseId') || location.href;
+    const courseCode = qs.get('courseCode') || currentCourseKey;
+
+    let timer = null;
+    let toastObserver = null;
+    let playback = null;
+    let previous = null;
+    let selection = null;
+    let verification = null;
+    let quizTransition = null;
+    let loadingSince = 0;
+    let nativeAutoplay = false;
+    let initialSelection = false;
+
+    function readNativeAutoplay() {
+      try {
+        const settings = JSON.parse(sessionStorage.getItem('PROJECTSETINFO'));
+        return String(settings?.projectSet?.isVedioAutoPlay) === '1';
+      } catch {
+        return false;
+      }
+    }
+
+    function show(message, prefix = '▶', tone = '') {
+      showStatus(message, { prefix: timer ? prefix : '', tone, syncTitle: true });
+    }
+
+    function classifyVerificationDialog(dialog) {
+      if (!dialog) return null;
+      if (dialog.querySelector('#codepop2')) return 'codepop2';
+      if (dialog.querySelector('#codepop1')) return 'codepop1';
+      if (dialog.querySelector('#codepop3')) return 'codepop3';
+      if ((dialog.querySelector('#code, #codespan') || dialog.querySelector('input')) &&
+          /验证码/.test(dialog.textContent)) {
+        return 'generic';
+      }
+      return null;
+    }
+
+    function isPauseNoticeDialog(dialog) {
+      if (!dialog || !dialog.matches('.layui-layer.newLayer')) return false;
+      if (!dialog.querySelector('#codepop4')) return false;
+      if (!pauseNoticeMessage.test(dialog.textContent)) return false;
+      const buttons = dialog.querySelectorAll('.layui-layer-btn a');
+      return buttons.length === 1 &&
+        buttons[0].matches('.layui-layer-btn0') &&
+        finishButton.test(buttons[0].textContent.trim()) &&
+        visible(buttons[0]);
+    }
+
+    function inspectToastText(text) {
+      if (!verification || !text) return;
+      if (verifySuccessToast.test(text)) {
+        verification.confirmed = true;
+        verification.failed = false;
+      } else if (verifyFailureToast.test(text)) {
+        verification.failed = true;
+        verification.confirmed = false;
+      }
+    }
+
+    function scanVisibleToasts() {
+      if (!verification) return;
+      for (const toast of document.querySelectorAll('.layui-layer-msg')) {
+        if (visible(toast)) inspectToastText(toast.textContent.trim());
+      }
+    }
+
+    function startToastObserver() {
+      if (toastObserver || !document.body) return;
+      toastObserver = new MutationObserver(mutations => {
+        if (!verification) return;
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node.matches('.layui-layer-msg')) {
+              inspectToastText(node.textContent.trim());
+            }
+            for (const toast of node.querySelectorAll('.layui-layer-msg')) {
+              inspectToastText(toast.textContent.trim());
+            }
+          }
+        }
+      });
+      toastObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    function stopToastObserver() {
+      if (!toastObserver) return;
+      toastObserver.disconnect();
+      toastObserver = null;
+    }
+
+    function stop(message, { alert = false, done = false, stopQueue = false } = {}) {
+      clearInterval(timer);
+      timer = null;
+      stopToastObserver();
+      playback = null;
+      previous = null;
+      selection = null;
+      verification = null;
+      quizTransition = null;
+      if (stopQueue) saveQueue({ active: false });
+      primaryBtn.textContent = '开启连播';
+      primaryBtn.setAttribute('aria-pressed', 'false');
+      if (statusEl.textContent !== message) statusEl.textContent = message;
+      setTone(alert ? 'alert' : done ? 'done' : '');
+      document.title = alert
+        ? `⚠ ${message} - ${originalTitle}`
+        : done
+          ? `✓ ${message} - ${originalTitle}`
+          : originalTitle;
+      if (alert) {
+        playAlertTone();
+        notifyUser('教师网课程连播：需要处理', message);
+      } else if (done) {
+        notifyUser('教师网课程连播', message);
+      }
+    }
+
+    function select(row) {
+      const oldVideo = document.querySelector(videoSelector);
+      if (oldVideo) previous = { video: oldVideo, source: oldVideo.currentSrc };
+      playback = null;
+      verification = null;
+      loadingSince = performance.now();
+      selection = row;
+      initialSelection = false;
+      show('正在载入视频');
+      row.click();
+    }
+
+    function finishCourseAndAdvance(rows) {
+      const settings = getSettings();
+      const q = getQueue();
+      // Check if an unfinished 课堂小测 (type_6) exists and autoQuiz is enabled (only when queue is active or user enabled quiz assist in queue)
+      if (q.active && settings.autoQuiz) {
+        const quizRow = rows.find(row => {
+          if (!row.classList.contains('type_6')) return false;
+          if (row.classList.contains('Learned2')) return false;
+          const qKey = `${courseCode}:${row.dataset.fid}`;
+          return !q.completedQuizzes.includes(qKey);
+        });
+        if (quizRow) {
+          quizTransition = {
+            row: quizRow,
+            qKey: `${courseCode}:${quizRow.dataset.fid}`,
+            startedAt: performance.now(),
+            clickedRow: false,
+            checkedClause: false
+          };
+          show('视频已播完，正在打开课堂小测...');
+          quizRow.click();
+          quizTransition.clickedRow = true;
+          return;
+        }
+      }
+
+      if (q.active && settings.autoNextCourse) {
+        const planNavHref = document.querySelector('a[href*="intoStudentStudy"]')?.href || '';
+        const targetPlan = q.planUrl || planNavHref;
+        saveQueue({ completedCourses: pushUnique(q.completedCourses, currentCourseKey) });
+        if (targetPlan) {
+          stop('本课程已完成，正在返回模块切换下一门课...', { done: true });
+          setTimeout(() => {
+            if (getQueue().active) location.href = targetPlan;
+          }, 1500);
+          return;
+        }
+      }
+
+      stop('已播放到课程最后一个视频', { done: true });
+    }
+
+    function stepQuizTransition() {
+      if (!quizTransition) return false;
+      if (performance.now() - quizTransition.startedAt > 15_000) {
+        quizTransition = null;
+        const q = getQueue();
+        saveQueue({ completedCourses: pushUnique(q.completedCourses, currentCourseKey) });
+        const targetPlan = q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href;
+        if (q.active && getSettings().autoNextCourse && targetPlan) {
+          stop('课堂小测入口未就绪，已跳过并继续下一门课', { done: true });
+          setTimeout(() => { if (getQueue().active) location.href = targetPlan; }, 1200);
+        } else {
+          stop('未能打开课堂小测，请手动点击「开始测试」', { alert: true });
+        }
+        return true;
+      }
+      const clause = document.querySelector('#clause');
+      if (clause && !clause.checked && !quizTransition.checkedClause) {
+        quizTransition.checkedClause = true;
+        clause.click();
+      }
+      const testLink = document.querySelector('.courseTestBtn a[href*="intoCourseTest"]');
+      if (testLink && visible(testLink)) {
+        const href = testLink.href;
+        saveQueue({
+          returnCourseUrl: location.href,
+          completedQuizzes: pushUnique(getQueue().completedQuizzes, quizTransition.qKey)
+        });
+        stop('正在进入课堂小测（DeepSeek 作答）...', { done: true });
+        setTimeout(() => { location.href = href; }, 500);
+        return true;
+      }
+      const disabledBtn = document.querySelector('.courseTestBtn button.btn-dis');
+      if (disabledBtn && quizTransition.checkedClause && performance.now() - quizTransition.startedAt > 3000) {
+        // Already exhausted attempts or test unavailable; mark done and continue
+        const q = getQueue();
+        saveQueue({
+          completedQuizzes: pushUnique(q.completedQuizzes, quizTransition.qKey),
+          completedCourses: pushUnique(q.completedCourses, currentCourseKey)
+        });
+        const targetPlan = q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href;
+        quizTransition = null;
+        if (q.active && getSettings().autoNextCourse && targetPlan) {
+          stop('课堂小测无需作答，正在切换下一门课...', { done: true });
+          setTimeout(() => { if (getQueue().active) location.href = targetPlan; }, 1200);
+        } else {
+          stop('已播放到课程最后一个视频', { done: true });
+        }
+      }
+      return true;
+    }
+
+    function update() {
+      if (stepQuizTransition()) return;
+
+      const rows = [...document.querySelectorAll(rowSelector)];
+      const videos = rows.filter(row => row.classList.contains('type_1'));
+      const activeRows = rows.filter(row => row.classList.contains('active'));
+      const active = activeRows[0];
+      const video = [...document.querySelectorAll(videoSelector)].find(visible);
+      const source = video?.currentSrc;
+
+      const dialogs = [...document.querySelectorAll('.layui-layer, dialog[open], [role="dialog"], .problemcon.show')]
+        .filter(dialog => !dialog.matches('.layui-layer-msg') && visible(dialog));
+
+      const captchaDialog = dialogs.find(dialog => classifyVerificationDialog(dialog) !== null);
+      if (captchaDialog) {
+        const kind = classifyVerificationDialog(captchaDialog);
+        if (!verification || verification.dialog !== captchaDialog) {
+          verification = {
+            kind,
+            dialog: captchaDialog,
+            openedAt: performance.now(),
+            confirmed: false,
+            failed: false,
+            submittedAt: 0,
+            pauseDismissedAt: 0
+          };
+          playAlertTone();
+          notifyUser('教师网课程连播：需要验证码', '请回到课程页手动完成验证，验证通过后将自动继续播放。');
+        }
+        scanVisibleToasts();
+        if (verification.confirmed) {
+          show('验证已通过，正在等待弹窗关闭并续播', '⏳', 'done');
+        } else if (verification.failed) {
+          show('验证码校验失败，请重新输入并提交', '⚠', 'alert');
+        } else if (verification.kind === 'codepop3') {
+          show('请手动确认继续学习，确认后自动续播', '⚠', 'alert');
+        } else {
+          show('请手动完成验证码，验证通过后自动续播', '⚠', 'alert');
+        }
+        return;
+      }
+
+      if (verification) {
+        scanVisibleToasts();
+        const sitePlaying = !!(video && !video.paused && !video.ended);
+        const recentTrustedSubmit = verification.kind !== 'codepop2' &&
+          verification.submittedAt > 0 &&
+          performance.now() - verification.submittedAt < 5000;
+        const verified = verification.confirmed ||
+          (!verification.failed && (sitePlaying || recentTrustedSubmit));
+
+        if (!verified) {
+          stop('验证码弹窗已关闭但未确认验证通过，请手动确认后再开启连播', { alert: true });
+          return;
+        }
+
+        if (dialogs.length === 1 && isPauseNoticeDialog(dialogs[0])) {
+          if (!verification.pauseDismissedAt) {
+            verification.pauseDismissedAt = performance.now();
+            dialogs[0].querySelector('.layui-layer-btn a.layui-layer-btn0').click();
+          } else if (performance.now() - verification.pauseDismissedAt > 5000) {
+            stop('请关闭暂停提示后手动继续播放', { alert: true });
+          }
+          return;
+        }
+
+        if (dialogs.length > 0) {
+          stop('请先处理页面提示，再开启连播', { alert: true });
+          return;
+        }
+
+        verification = null;
+        if (playback && video && video === playback.video && video.paused && !video.ended) {
+          playback.attempted = false;
+        }
+      }
+
+      const dialog = dialogs[0];
+      if (dialog) {
+        const content = dialog.querySelector('.layui-layer-content');
+        const buttons = dialog.querySelectorAll('.layui-layer-btn a');
+        const confirmation = buttons[0];
+        if (dialogs.length === 1 && playback?.endedAt && active === playback.row &&
+            playback.video === video && playback.source === source &&
+            dialog.matches('.layui-layer.newLayerAnim') &&
+            finishMessage.test(content?.textContent.trim() ?? '') &&
+            buttons.length === 1 && confirmation.matches('.layui-layer-btn0') &&
+            finishButton.test(confirmation.textContent.trim()) && visible(confirmation)) {
+          if (!playback.confirmedAt) {
+            playback.confirmedAt = performance.now();
+            confirmation.click();
+          } else if (performance.now() - playback.confirmedAt > 5000) {
+            stop('请确认视频播放完成，再开启连播', { alert: true });
+          }
+        } else {
+          stop('请先处理页面提示，再开启连播', { alert: true });
+        }
+        return;
+      }
+
+      if (activeRows.length > 1) {
+        stop('请在目录中选择一个视频');
+        return;
+      }
+      if (selection && active === selection) selection = null;
+      if (selection || !videos.length) {
+        if (performance.now() - loadingSince > playerTimeout) {
+          stop('视频目录未就绪，请手动选择视频', { alert: true });
+        }
+        return;
+      }
+      if (!videos.includes(active)) {
+        if (playback) {
+          stop('已离开视频，可重新开启连播');
+        } else {
+          select(videos[0]);
+        }
+        return;
+      }
+      if (initialSelection && !document.querySelector('.playerContainer') &&
+          performance.now() - loadingSince > 1500) {
+        select(active);
+        return;
+      }
+
+      if (playback && (playback.row !== active || playback.video !== video || playback.source !== source)) {
+        previous = playback;
+        playback = null;
+        loadingSince = performance.now();
+      }
+      if (!video || !source || (previous?.video === video && previous.source === source)) {
+        if (performance.now() - loadingSince > playerTimeout) {
+          stop('未载入支持的播放器，请手动播放', { alert: true });
+        } else {
+          show('正在载入视频');
+        }
+        return;
+      }
+
+      initialSelection = false;
+      playback ??= { row: active, video, source, attempted: false, endedAt: 0, confirmedAt: 0 };
+      if (playback.endedAt) {
+        const next = videos[videos.indexOf(active) + 1];
+        const elapsed = performance.now() - (playback.confirmedAt || playback.endedAt);
+        show('视频已结束，正在等待切换');
+        if (elapsed < 900) return;
+        if (!next) {
+          finishCourseAndAdvance(rows);
+        } else if (nativeAutoplay) {
+          if (elapsed > 8000) stop('站点未切换视频，请手动选择下一节', { alert: true });
+        } else {
+          select(next);
+        }
+        return;
+      }
+
+      if (video.error) {
+        stop('视频加载失败，请在播放器中重试', { alert: true });
+      } else if (!video.paused) {
+        playback.attempted = true;
+        if (document.hidden) {
+          show('页面已隐藏，请保持本窗口可见以继续计时', '⚠', 'alert');
+        } else {
+          show('连播已开启');
+        }
+      } else if (video.ended || playback.attempted) {
+        show('点击播放器继续，播完后将切换', '⚠', 'alert');
+      } else if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        playback.attempted = true;
+        show('正在启动播放');
+        const request = playback;
+        video.play().catch(() => {
+          if (playback === request) show('点击播放器开始，播完后将切换', '⚠', 'alert');
+        });
+      } else if (performance.now() - loadingSince > playerTimeout) {
+        stop('视频未就绪，请在播放器中重试', { alert: true });
+      }
+    }
+
+    function startPlaybackLoop() {
+      nativeAutoplay = readNativeAutoplay();
+      initialSelection = true;
+      loadingSince = performance.now();
+      verification = null;
+      quizTransition = null;
+      primaryBtn.textContent = '关闭连播';
+      primaryBtn.setAttribute('aria-pressed', 'true');
+      startToastObserver();
+      show('正在查找视频');
+      timer = setInterval(update, 250);
+      update();
+    }
+
+    document.addEventListener('click', event => {
+      if (!timer || !event.isTrusted || !verification) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !verification.dialog?.contains(target)) return;
+      if (target.closest('.layui-layer-btn0, button[type="submit"], input[type="submit"]')) {
+        verification.submittedAt = performance.now();
+        verification.failed = false;
+      }
+    }, true);
+
+    document.addEventListener('ended', event => {
+      if (!timer || !event.isTrusted || !playback) return;
+      const video = event.target;
+      if (video === playback.video && video.ended && video.currentSrc === playback.source &&
+          playback.row.matches('.active') && !playback.endedAt) {
+        playback.endedAt = performance.now();
+      }
+    }, true);
+
+    document.addEventListener('visibilitychange', () => {
+      if (timer) update();
+    });
+
+    primaryBtn.addEventListener('click', () => {
+      if (timer) {
+        stop('连播已关闭', { stopQueue: true });
+        return;
+      }
+      requestNotifyPermission();
+      startPlaybackLoop();
+    });
+
+    // If arriving from an active module queue: check whether we just came back from 课堂小测
+    const q = getQueue();
+    if (q.active) {
+      extraBtn.style.display = 'inline-block';
+      extraBtn.textContent = '跳过本课';
+      extraBtn.onclick = () => {
+        const curQ = getQueue();
+        saveQueue({ completedCourses: pushUnique(curQ.completedCourses, currentCourseKey) });
+        const targetPlan = curQ.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href;
+        if (targetPlan) location.href = targetPlan;
+      };
+
+      const returnedFromQuiz = q.returnCourseUrl &&
+        new URL(q.returnCourseUrl).searchParams.get('courseCode') === courseCode &&
+        q.completedQuizzes.some(k => k.startsWith(courseCode + ':'));
+      if (returnedFromQuiz && getSettings().autoNextCourse) {
+        saveQueue({
+          returnCourseUrl: '',
+          completedCourses: pushUnique(q.completedCourses, currentCourseKey)
+        });
+        const targetPlan = q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href;
+        if (targetPlan) {
+          showStatus('小测已完成，正在返回模块继续下一门课...', { prefix: '✓', tone: 'done', syncTitle: true });
+          setTimeout(() => { if (getQueue().active) location.href = targetPlan; }, 1200);
+          return;
+        }
+      }
+
+      // Auto-start playback for queued courses
+      setTimeout(() => {
+        if (!timer && getQueue().active) startPlaybackLoop();
+      }, 1000);
+    }
+  }
+
+  // ==================== Level 3b: 随堂小测（选择题 DeepSeek 答题） ====================
+  function initQuizPage() {
+    primaryBtn.textContent = 'DeepSeek 答题';
+    extraBtn.style.display = 'inline-block';
+    extraBtn.textContent = '返回课程';
+    extraBtn.addEventListener('click', () => {
+      const q = getQueue();
+      const back = document.querySelector('.result-con a[href*="intoSelectCourseVideo"]')?.href || q.returnCourseUrl || q.planUrl;
+      if (back) location.href = back;
+    });
+
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let running = false;
+
+    const parseQuestions = () => {
+      const items = [...document.querySelectorAll('.question-con .question-list .question-item')];
+      return items.map((item, idx) => {
+        const stem = (item.querySelector('strong')?.textContent || '').replace(/\s+/g, ' ').trim();
+        const inputs = [...item.querySelectorAll('.option input[type="radio"], .option input[type="checkbox"]')];
+        const multi = inputs.some(i => i.type === 'checkbox');
+        const options = inputs.map((input, optIdx) => {
+          const label = input.closest('label') || input.parentElement;
+          const hasImg = !!label?.querySelector('img');
+          const text = (label?.textContent || '').replace(/\s+/g, ' ').trim();
+          return {
+            letter: letters[optIdx] || String(optIdx + 1),
+            input,
+            text: text || (hasImg ? '[图片选项]' : ''),
+            hasImg
+          };
+        });
+        return {
+          index: idx + 1,
+          item,
+          stem,
+          multi,
+          hasImageOption: options.some(o => o.hasImg && !o.text.replace('[图片选项]', '').trim()),
+          options
+        };
+      });
+    };
+
+    const solveWithDeepSeek = async () => {
+      if (running) return;
+      const questions = parseQuestions();
+      if (!questions.length) {
+        showStatus('未检测到选择题列表，请等待题目加载', { tone: 'alert' });
+        return;
+      }
+      const s = getSettings();
+      if (!s.apiKey) {
+        openSettingsModal('请先填写你的 DeepSeek API Key，保存后自动开始作答选择题。', saved => {
+          if (saved.apiKey) solveWithDeepSeek();
+        });
+        return;
+      }
+
+      running = true;
+      primaryBtn.disabled = true;
+      showStatus(`正在调用 DeepSeek 解答 ${questions.length} 道选择题...`, { prefix: '⏳', syncTitle: true });
+
+      try {
+        const promptLines = questions.map(q => {
+          const kind = q.multi ? '多选题' : '单选题/判断题';
+          const opts = q.options.map(o => `${o.letter}. ${o.text}`).join('\n');
+          return `第${q.index}题（${kind}）：${q.stem}\n${opts}`;
+        }).join('\n\n');
+
+        const raw = await callDeepSeek([
+          {
+            role: 'system',
+            content: '你是严谨的中国中小学教师继续教育课程助教。请根据题目与选项给出最准确的答案。严格只返回一个 JSON 数组，不要输出任何额外文字或解释。格式示例：[{"index":1,"answers":["A"]},{"index":2,"answers":["A","C"]}]。单选题/判断题的 answers 数组只能有 1 个大写字母；多选题可有多个大写字母。'
+          },
+          {
+            role: 'user',
+            content: `请作答以下测试题并严格按 JSON 数组返回答案：\n\n${promptLines}`
+          }
+        ], { temperature: 0.1, maxTokens: 1500 });
+
+        const parsed = extractJsonBlock(raw);
+        if (!Array.isArray(parsed)) throw new Error('返回结果不是数组');
+
+        let answeredCount = 0;
+        let hasUncertain = false;
+
+        for (const q of questions) {
+          if (q.hasImageOption) hasUncertain = true;
+          const ansObj = parsed.find(a => Number(a.index) === q.index);
+          const picks = Array.isArray(ansObj?.answers)
+            ? ansObj.answers.map(x => String(x).trim().toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean)
+            : [];
+          if (!picks.length) {
+            hasUncertain = true;
+            continue;
+          }
+          // Uncheck previous selections on checkboxes first
+          if (q.multi) {
+            for (const opt of q.options) {
+              if (opt.input.checked) opt.input.click();
+            }
+          }
+          let matched = 0;
+          for (const letter of picks) {
+            const targetOpt = q.options.find(o => o.letter === letter);
+            if (targetOpt) {
+              if (!targetOpt.input.checked) targetOpt.input.click();
+              matched++;
+              if (!q.multi) break;
+            }
+          }
+          if (matched > 0) {
+            answeredCount++;
+            q.item.style.outline = '1px solid #bfdbfe';
+            q.item.style.borderRadius = '6px';
+          } else {
+            hasUncertain = true;
+          }
+        }
+
+        if (answeredCount < questions.length || hasUncertain) {
+          showStatus(`已填答 ${answeredCount}/${questions.length} 题（含图片或未匹配项），请核对后手动提交`, {
+            prefix: '⚠',
+            tone: 'alert',
+            syncTitle: true
+          });
+          playAlertTone();
+          notifyUser('教师网随堂小测', `已填答 ${answeredCount}/${questions.length} 题，请核对后提交。`);
+        } else if (getSettings().autoSubmitQuiz) {
+          showStatus(`已完成全部 ${answeredCount} 题，正在自动提交...`, { prefix: '▶', tone: 'done', syncTitle: true });
+          const submitBtn = document.querySelector('.question-con input.submit, .question-con .submit');
+          if (submitBtn) {
+            setTimeout(() => submitBtn.click(), 600);
+          }
+        } else {
+          showStatus(`已填答全部 ${answeredCount} 题，请核对后点击「提交答案」`, {
+            prefix: '✓',
+            tone: 'done',
+            syncTitle: true
+          });
+          notifyUser('教师网随堂小测', `DeepSeek 已填答全部 ${answeredCount} 题，请核对后提交。`);
+        }
+      } catch (err) {
+        showStatus(`DeepSeek 答题失败：${err.message.slice(0, 60)}`, { prefix: '⚠', tone: 'alert', syncTitle: true });
+        playAlertTone();
+      } finally {
+        running = false;
+        primaryBtn.disabled = false;
+      }
+    };
+
+    primaryBtn.addEventListener('click', solveWithDeepSeek);
+
+    // Watch for questions loading (and later result screen after submit)
+    let autoTriggered = false;
+    const watch = setInterval(() => {
+      const resultCon = document.querySelector('.result-con');
+      if (resultCon && visible(resultCon)) {
+        clearInterval(watch);
+        const q = getQueue();
+        showStatus('随堂小测已提交完成', { prefix: '✓', tone: 'done', syncTitle: true });
+        if (q.active) {
+          const backLink = resultCon.querySelector('a[href*="intoSelectCourseVideo"]')?.href || q.returnCourseUrl || q.planUrl;
+          if (backLink) {
+            showStatus('小测已提交，正在返回继续下一门课...', { prefix: '✓', tone: 'done', syncTitle: true });
+            setTimeout(() => { if (getQueue().active) location.href = backLink; }, 1500);
+          }
+        }
+        return;
+      }
+
+      const questions = parseQuestions();
+      if (questions.length && !autoTriggered) {
+        autoTriggered = true;
+        const q = getQueue();
+        if (q.active && getSettings().autoQuiz) {
+          solveWithDeepSeek();
+        } else {
+          showStatus(`检测到 ${questions.length} 道选择题，可点击「DeepSeek 答题」`);
+        }
+      }
+    }, 500);
+  }
+
+  // ==================== Level 4: 研修作业 / 文本小作文 ====================
+  function initActivityPage() {
+    const qs = new URLSearchParams(location.search);
+    const actKey = qs.get('activityLinkId') || qs.get('activityId') || qs.get('id') || location.href;
+
+    primaryBtn.textContent = '小作文助手';
+    extraBtn.style.display = 'inline-block';
+    extraBtn.textContent = '跳过并返回';
+
+    const returnToPlan = markDone => {
+      const q = getQueue();
+      if (markDone) {
+        saveQueue({ completedActivities: pushUnique(q.completedActivities, actKey) });
+      }
+      const planTarget = q.planUrl || document.querySelector('a[href*="intoStudentStudy"]')?.href;
+      if (planTarget) {
+        location.href = planTarget;
+      } else {
+        showStatus('已标记跳过当前作业，请手动返回学习计划', { tone: 'done' });
+      }
+    };
+
+    extraBtn.addEventListener('click', () => returnToPlan(true));
+
+    const getEditorHandles = () => {
+      const form = document.querySelector('form#addJob');
+      const titleInput = form?.querySelector('input[name="title"]') || document.querySelector('input[name="title"]');
+      const layeditIframe = document.querySelector('.layediter iframe, iframe[id^="LAY_layedit_"]');
+      const textarea = document.querySelector('textarea#demo, form#addJob textarea');
+      const contentEditable = document.querySelector('[contenteditable="true"]');
+      const submitBtn = document.querySelector('#submit');
+      const draftBtn = document.querySelector('#submitDraft');
+      return { form, titleInput, layeditIframe, textarea, contentEditable, submitBtn, draftBtn };
+    };
+
+    const readPromptSummary = () => {
+      const pageTitle = (document.querySelector('.act-info h1.title, h1.title')?.textContent || document.title || '研修作业').trim();
+      const blocks = [...document.querySelectorAll('.plan-box1, .explain-con, .act-explain, .act-info-item')]
+        .filter(el => !el.classList.contains('hide'))
+        .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      const uniqueText = blocks.join('\n').slice(0, 1800) || `活动标题：${pageTitle}`;
+      return { pageTitle, promptText: uniqueText };
+    };
+
+    const fillPageEditor = (title, bodyText) => {
+      const { titleInput, layeditIframe, textarea, contentEditable } = getEditorHandles();
+      if (titleInput && title) {
+        titleInput.value = title;
+        titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+        titleInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const html = textToParagraphHtml(bodyText);
+      let filledBody = false;
+      if (layeditIframe?.contentDocument?.body) {
+        layeditIframe.contentDocument.body.innerHTML = html;
+        layeditIframe.contentDocument.body.dispatchEvent(new Event('input', { bubbles: true }));
+        filledBody = true;
+      }
+      if (textarea) {
+        textarea.value = html || bodyText;
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.dispatchEvent(new Event('change', { bubbles: true }));
+        filledBody = true;
+      }
+      if (!filledBody && contentEditable) {
+        contentEditable.innerHTML = html;
+        contentEditable.dispatchEvent(new Event('input', { bubbles: true }));
+        filledBody = true;
+      }
+      return filledBody;
+    };
+
+    const openEssayChoiceModal = () => {
+      const { pageTitle, promptText } = readPromptSummary();
+      const s = getSettings();
+      const { submitBtn, draftBtn } = getEditorHandles();
+
+      customBody.innerHTML = `
+        <div class="modal-header">
+          <h2 class="modal-title">文本小作文作业助手 · ${escapeHtml(pageTitle)}</h2>
+          <button type="button" class="modal-close" id="tvn-essay-close">×</button>
+        </div>
+        <div class="prompt-box" id="tvn-essay-prompt">${escapeHtml(promptText)}</div>
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="deepseek">🤖 用 DeepSeek 生成草稿</button>
+          <button type="button" class="tab-btn" data-tab="paste">📋 自己粘贴 / 手动填写</button>
+        </div>
+        <div class="modal-msg" id="tvn-essay-msg"></div>
+        <div id="tvn-tab-deepseek">
+          <div class="field">
+            <label for="tvn-essay-guide">补充要求（可选，如学科、年级、字数）</label>
+            <input type="text" id="tvn-essay-guide" value="${escapeHtml(s.essayPromptExtra || '')}">
+          </div>
+          <div class="row" style="margin-bottom:12px">
+            <button type="button" id="tvn-gen-essay">生成作业草稿</button>
+            <button type="button" class="secondary" id="tvn-open-key-from-essay">⚙ 配置 DeepSeek API</button>
+          </div>
+        </div>
+        <div id="tvn-tab-paste" style="display:none">
+          <div class="hint" style="margin-bottom:10px">在下方直接粘贴或编辑你的标题与正文，点击「填入页面编辑器」即可无格式污染地写入富文本编辑器；也可以直接关闭弹窗到原页面手写。</div>
+        </div>
+        <div class="field">
+          <label for="tvn-essay-title">作业标题</label>
+          <input type="text" id="tvn-essay-title" placeholder="请输入或由 DeepSeek 生成标题">
+        </div>
+        <div class="field">
+          <label for="tvn-essay-content">作业正文（提交前可自由修改）</label>
+          <textarea id="tvn-essay-content" placeholder="生成后的草稿或你自己粘贴的文本会显示在这里..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary" id="tvn-essay-skip">跳过，继续下一项</button>
+          <button type="button" class="secondary" id="tvn-essay-fill">仅填入页面编辑器</button>
+          ${draftBtn ? '<button type="button" class="secondary" id="tvn-essay-draft">填入并存草稿</button>' : ''}
+          ${submitBtn ? '<button type="button" class="success" id="tvn-essay-submit">填入并提交</button>' : ''}
+        </div>`;
+
+      customBackdrop.classList.add('open');
+
+      const msgEl = customBody.querySelector('#tvn-essay-msg');
+      const setMsg = (type, text) => {
+        msgEl.className = 'modal-msg' + (type ? ' ' + type : '');
+        msgEl.textContent = text || '';
+      };
+
+      const close = () => customBackdrop.classList.remove('open');
+      customBody.querySelector('#tvn-essay-close').onclick = close;
+
+      customBody.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          customBody.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          const isDs = btn.dataset.tab === 'deepseek';
+          customBody.querySelector('#tvn-tab-deepseek').style.display = isDs ? 'block' : 'none';
+          customBody.querySelector('#tvn-tab-paste').style.display = isDs ? 'none' : 'block';
+        };
+      });
+
+      customBody.querySelector('#tvn-open-key-from-essay').onclick = () => {
+        openSettingsModal('配置 DeepSeek API Key 后即可生成作业草稿。');
+      };
+
+      customBody.querySelector('#tvn-gen-essay').onclick = async () => {
+        const curSettings = getSettings();
+        if (!curSettings.apiKey) {
+          openSettingsModal('请先填写你的 DeepSeek API Key。');
+          return;
+        }
+        const guide = customBody.querySelector('#tvn-essay-guide').value.trim();
+        const genBtn = customBody.querySelector('#tvn-gen-essay');
+        genBtn.disabled = true;
+        setMsg('info', '正在调用 DeepSeek 生成草稿，请稍候...');
+        try {
+          const raw = await callDeepSeek([
+            {
+              role: 'system',
+              content: '你是中小学教师研修写作助手。请根据作业说明撰写一篇真实、自然、有教学细节的研修作业草稿。请严格返回 JSON 对象：{"title":"作业标题","content":"正文内容，用换行分段，不要使用 Markdown 标题符号或星号"}。'
+            },
+            {
+              role: 'user',
+              content: `作业名称：${pageTitle}\n作业说明：${promptText}\n补充要求：${guide || '结构清晰，结合课堂实践，约 600 字'}`
+            }
+          ], { temperature: 0.7, maxTokens: 2000 });
+          let title = pageTitle;
+          let content = raw;
+          try {
+            const obj = extractJsonBlock(raw);
+            if (obj?.title) title = String(obj.title).trim();
+            if (obj?.content) content = String(obj.content).trim();
+          } catch {}
+          customBody.querySelector('#tvn-essay-title').value = title;
+          customBody.querySelector('#tvn-essay-content').value = content;
+          setMsg('ok', '草稿已生成，请审核修改后再决定「填入编辑器」「存草稿」或「提交」。');
+        } catch (err) {
+          setMsg('err', `生成失败：${err.message}`);
+        } finally {
+          genBtn.disabled = false;
+        }
+      };
+
+      const applyEditor = () => {
+        const title = customBody.querySelector('#tvn-essay-title').value.trim();
+        const body = customBody.querySelector('#tvn-essay-content').value.trim();
+        if (!title || !body) {
+          setMsg('err', '请先填写或生成标题与正文内容。');
+          return false;
+        }
+        const ok = fillPageEditor(title, body);
+        if (!ok) {
+          setMsg('err', '未找到页面富文本编辑器，请手动复制上方内容粘贴。');
+          return false;
+        }
+        return true;
+      };
+
+      customBody.querySelector('#tvn-essay-fill').onclick = () => {
+        if (!applyEditor()) return;
+        setMsg('ok', '已填入页面标题与正文，你可以关闭弹窗继续检查或自行提交。');
+      };
+
+      const draftAction = customBody.querySelector('#tvn-essay-draft');
+      if (draftAction && draftBtn) {
+        draftAction.onclick = () => {
+          if (!applyEditor()) return;
+          close();
+          draftBtn.click();
+          showStatus('已填入内容并点击存草稿', { tone: 'done' });
+        };
+      }
+
+      const submitAction = customBody.querySelector('#tvn-essay-submit');
+      if (submitAction && submitBtn) {
+        submitAction.onclick = () => {
+          if (!applyEditor()) return;
+          close();
+          submitBtn.click();
+          saveQueue({ completedActivities: pushUnique(getQueue().completedActivities, actKey) });
+          showStatus('已填入内容并提交作业', { prefix: '✓', tone: 'done', syncTitle: true });
+        };
+      }
+
+      customBody.querySelector('#tvn-essay-skip').onclick = () => {
+        close();
+        returnToPlan(true);
+      };
+    };
+
+    primaryBtn.addEventListener('click', openEssayChoiceModal);
+
+    // Wait briefly for layedit to initialize, then check whether assignment form exists
+    setTimeout(() => {
+      const { form } = getEditorHandles();
+      const q = getQueue();
+      if (!form) {
+        showStatus('当前活动无待提交文本表单（可能已提交）', { tone: 'done' });
+        if (q.active) {
+          setTimeout(() => returnToPlan(true), 1500);
+        }
+        return;
+      }
+      showStatus('待处理文本作业：请选择 DeepSeek 生成或手动粘贴', { prefix: '⚠', tone: 'alert', syncTitle: true });
+      if (q.active) {
+        playAlertTone();
+        notifyUser('教师网研修作业', '视频课程已完成，请选择用 DeepSeek 生成小作文草稿或自己粘贴填写。');
+        openEssayChoiceModal();
+      }
+    }, 900);
+  }
+
+  // ==================== Route Dispatcher ====================
+  if (isOfficePage) initOfficePage();
+  else if (isPlanPage) initPlanPage();
+  else if (isVideoPage) initVideoPage();
+  else if (isQuizPage) initQuizPage();
+  else if (isActivityPage) initActivityPage();
+})();

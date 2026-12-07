@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check userscript syntax and metadata
+        run: |
+          node --check teacher-video-next.user.js
+          node -e '
+            const fs = require("fs");
+            const src = fs.readFileSync("teacher-video-next.user.js", "utf8");
+            for (const key of ["@name", "@namespace", "@version", "@description", "@author", "@license", "@match", "@grant"]) {
+              if (!src.includes("// " + key)) {
+                console.error("Missing metadata:", key);
+                process.exit(1);
+              }
+            }
+            console.log("Userscript syntax and metadata OK");
+          '

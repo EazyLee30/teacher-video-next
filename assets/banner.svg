@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="328" viewBox="0 0 1200 328" role="img" aria-labelledby="title description">
+  <title id="title">Teacher Video Next</title>
+  <desc id="description">Auto-next playback and captcha alerts for teacher.com.cn. A dark glass emblem displays a luminous play-next icon framed by orbital rings.</desc>
+  <defs>
+    <clipPath id="banner">
+      <rect width="1200" height="328" rx="24"/>
+    </clipPath>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="328" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#09101d"/>
+      <stop offset=".55" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#171429"/>
+    </linearGradient>
+    <radialGradient id="cobalt">
+      <stop stop-color="#2563eb" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amber">
+      <stop stop-color="#f59e0b" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1=".15" x2=".95" y2="1">
+      <stop stop-color="#16294b"/>
+      <stop offset=".5" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e1b3a"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1=".8" x2="1" y2=".2">
+      <stop stop-color="#38bdf8"/>
+      <stop offset=".52" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#fbbf24"/>
+    </linearGradient>
+    <linearGradient id="play-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f0f9ff"/>
+      <stop offset=".55" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="bar-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="wordmark" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <filter id="rim-glow" x="-.2" y="-.2" width="1.4" height="1.4">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="emblem-glow" x="-.25" y="-.25" width="1.5" height="1.5">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <g id="play-next">
+      <path d="M-46-35C-46-41.5-38.8-45.5-33.2-42.1L20-9.6C25.3-6.3 25.3 6.3 20 9.6L-33.2 42.1C-38.8 45.5-46 41.5-46 35Z" fill="url(#play-fill)"/>
+      <rect x="30" y="-40" width="16" height="80" rx="8" fill="url(#bar-fill)"/>
+      <circle cx="38" cy="-58" r="6.5" fill="#fbbf24"/>
+    </g>
+  </defs>
+
+  <g clip-path="url(#banner)">
+    <path d="M0 0h1200v328H0Z" fill="url(#background)"/>
+    <ellipse cx="835" cy="248" rx="340" ry="215" fill="url(#cobalt)"/>
+    <ellipse cx="1078" cy="118" rx="235" ry="195" fill="url(#amber)"/>
+
+    <g fill="none" stroke="#93c5fd" stroke-opacity=".13">
+      <circle cx="927" cy="164" r="152"/>
+      <circle cx="927" cy="164" r="184" stroke-dasharray="3 8"/>
+      <circle cx="927" cy="164" r="218"/>
+      <circle cx="927" cy="164" r="252" stroke-opacity=".07"/>
+    </g>
+
+    <rect x="815" y="52" width="224" height="224" rx="54" fill="none" stroke="url(#rim)" stroke-width="6" opacity=".62" filter="url(#rim-glow)"/>
+    <rect x="815" y="52" width="224" height="224" rx="54" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.5"/>
+    <rect x="820" y="57" width="214" height="214" rx="49" fill="none" stroke="#dbeafe" stroke-opacity=".12"/>
+    <g transform="translate(927 166)">
+      <use href="#play-next" opacity=".55" filter="url(#emblem-glow)"/>
+      <use href="#play-next"/>
+    </g>
+
+    <g font-family="Arial, Helvetica, sans-serif">
+      <text x="76" y="142" fill="url(#wordmark)" font-size="52" font-weight="700" letter-spacing="2.5">TEACHER VIDEO NEXT</text>
+      <text x="78" y="198" fill="#cbd5e1" font-size="28" font-weight="400">Multi-module auto-next &amp; DeepSeek study helper</text>
+      <text x="78" y="242" fill="#7dd3fc" font-size="18" font-weight="500" letter-spacing="1">teacher.com.cn  ·  Tampermonkey  ·  Captcha Alerts</text>
+    </g>
+  </g>
+
+  <rect x=".75" y=".75" width="1198.5" height="326.5" rx="23.25" fill="none" stroke="#93c5fd" stroke-opacity=".18" stroke-width="1.5"/>
+</svg>
