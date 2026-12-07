@@ -1,21 +1,28 @@
 // ==UserScript==
-// @name         教师网课程连播与学习助手
-// @name:en      Teacher.com.cn Auto-Next & DeepSeek Study Assistant
-// @name:zh-CN   教师网课程连播与学习助手
-// @name:zh-TW   教師網課程連播與學習助手
+// @name         师学通 / 教师网课程一键托管与学习助手 (teacher.com.cn)
+// @name:en      Teacher.com.cn (Shixuetong) Autopilot & DeepSeek Study Assistant
+// @name:zh-CN   师学通 / 教师网课程一键托管与学习助手 (teacher.com.cn)
+// @name:zh-TW   師學通 / 教師網課程一鍵託管與學習助手 (teacher.com.cn)
 // @namespace    https://github.com/EazyLee30/teacher-video-next
-// @version      2.0.1
-// @description  支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
-// @description:en End-to-end course progression across teacher.com.cn (My Office → Study Plans → Course Videos → Quizzes → Essay Assignments), with safe captcha alerts, verified-only resume, and user-configured DeepSeek API assistance for multiple-choice quizzes and optional essay drafting.
-// @description:zh-CN 支持「我的办公室 → 学习计划模块 → 课程视频 → 随堂小测 → 研修作业」全流程顺序学习；遇到验证码弹窗提醒手动验证并通过后自动续播；支持在弹窗中配置自己的 DeepSeek API 辅助完成选择题与小作文草稿（作文可选 DeepSeek 生成或手动粘贴）。
-// @description:zh-TW 支援「我的辦公室 → 學習計畫模組 → 課程影片 → 隨堂小測 → 研修作業」全流程順序學習；遇到驗證碼彈窗提醒手動驗證並於確認通過後自動續播；支援於彈窗設定自己的 DeepSeek API 協助作答選擇題與撰寫小作文草稿（作文可選 DeepSeek 生成或手動貼上）。
+// @version      2.1.0
+// @description  适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、验证码弹窗告警并在人工验证通过后自动续播，内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
+// @description:en Open-source MIT userscript for China Teacher Continuing Education / Shixuetong (office.teacher.com.cn & *.stu.teacher.com.cn): one-click autopilot across projects, modules, course videos (with loop-until-full-minutes replay & muted autoplay fallback), safe captcha alerts with verified-only resume, and BYOK DeepSeek API (deepseek-flash) for multiple-choice quizzes and optional essay drafts.
+// @description:zh-CN 适用于全国中小学教师继续教育网 / 师学通（office.teacher.com.cn、*.stu.teacher.com.cn）：一键托管全流程（项目 → 模块 → 视频 → 满学时循环补学 → 随堂小测 → 研修作业），支持播完自动连播、未满 90 分钟自动循环补足学时、静音自动播兜底、验证码弹窗告警并在人工验证通过后自动续播，内置弹窗配置个人 DeepSeek API（默认 deepseek-flash）辅助选择题与小作文草稿。
+// @description:zh-TW 適用於全國中小學教師繼續教育網 / 師學通（office.teacher.com.cn、*.stu.teacher.com.cn）：一鍵託管全流程（專案 → 模組 → 影片 → 滿學時循環補學 → 隨堂小測 → 研修作業），支援播完自動連播、未滿學時自動循環補足、靜音自動播兜底、驗證碼告警並於人工通過後自動續播，內建彈窗設定個人 DeepSeek API（預設 deepseek-flash）協助選擇題與小作文草稿。
 // @author       EazyLee30
 // @license      MIT
+// @tag          师学通
+// @tag          teacher.com.cn
+// @tag          教师继续教育
+// @tag          自动连播
+// @tag          DeepSeek
 // @homepageURL  https://github.com/EazyLee30/teacher-video-next
 // @supportURL   https://github.com/EazyLee30/teacher-video-next/issues
 // @match        https://office.teacher.com.cn/views/learningViews/myOffice/index.html*
 // @match        https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*
 // @match        https://*.stu.teacher.com.cn/course/intoSelectCourseVideo*
+// @match        https://*.stu.teacher.com.cn/course/intoSelectCourseUrlVideo*
+// @match        https://*.stu.teacher.com.cn/course/courseIntoSelectCourseAiVideo*
 // @match        https://*.stu.teacher.com.cn/courseTest/intoCourseTest*
 // @match        https://*.stu.teacher.com.cn/activity/intoActivity*
 // @run-at       document-idle
@@ -39,7 +46,11 @@
   const isOfficePage = host === 'office.teacher.com.cn' && path.startsWith('/views/learningViews/myOffice/index.html');
   const isStuHost = /^[^.]+\.stu\.teacher\.com\.cn$/.test(host);
   const isPlanPage = isStuHost && path === '/studyPlan/intoStudentStudy';
-  const isVideoPage = isStuHost && path === '/course/intoSelectCourseVideo';
+  const isVideoPage = isStuHost && (
+    path === '/course/intoSelectCourseVideo' ||
+    path === '/course/intoSelectCourseUrlVideo' ||
+    path === '/course/courseIntoSelectCourseAiVideo'
+  );
   const isQuizPage = isStuHost && path === '/courseTest/intoCourseTest';
   const isActivityPage = isStuHost && path === '/activity/intoActivity';
 
@@ -55,6 +66,9 @@
     thinkingEnabled: false,
     reasoningEffort: 'medium',
     autoNextCourse: true,
+    repeatUntilFullMinutes: true,
+    finishOnFullMinutes: true,
+    muteAutoplayFallback: true,
     autoQuiz: true,
     autoSubmitQuiz: false,
     essayPromptExtra: '请结合中小学一线教学实践撰写，结构清晰、语言自然真诚，约 500-800 字。'
@@ -402,6 +416,7 @@
     </style>
     <div class="panel" data-tone="">
       <button type="button" id="tvn-primary" aria-pressed="false">开启连播</button>
+      <button type="button" id="tvn-autopilot" class="success" title="一键托管：自动顺序刷课、未满学时循环补学、自动切下一门与 DeepSeek 小测">一键托管</button>
       <button type="button" id="tvn-extra" class="secondary" style="display:none"></button>
       <button type="button" id="tvn-settings" class="secondary" title="配置 DeepSeek API 与自动学习选项">⚙ DeepSeek</button>
       <span role="status" id="tvn-status"></span>
@@ -449,8 +464,11 @@
         </div>
         <div class="checks">
           <label class="check-item"><input type="checkbox" id="tvn-thinking-enabled"><span>开启思考模式（发送 <code>thinking: {"type":"enabled"}</code> 与右侧 <code>reasoning_effort</code>，更适合复杂多选题或作文）</span></label>
-          <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程播完后，自动返回学习计划并进入下一门未完成课程</span></label>
-          <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程视频播完后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-repeat-until-full"><span>单门课全部视频播完但学时未满（如 65/90 分钟）时，自动循环重播直至刷满最长可累计学时</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-finish-on-full"><span>当本课已学时长达到最长可累计学时（如 90/90 分钟）时，立即结束本课并切下一门</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-mute-fallback"><span>浏览器拦截自动播放时，自动静音起播兜底（保障无人值守切课不断流）</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-next-course"><span>当前课程刷满后，自动返回学习计划并进入下一门未完成课程</span></label>
+          <label class="check-item"><input type="checkbox" id="tvn-auto-quiz"><span>课程刷满后，自动进入「课堂小测」并使用 DeepSeek 作答选择题</span></label>
           <label class="check-item"><input type="checkbox" id="tvn-auto-submit-quiz"><span>选择题全部填答完成后自动提交并返回继续下一门（关闭则填好后停下供你核对）</span></label>
         </div>
         <div class="field">
@@ -471,6 +489,7 @@
 
   const box = shadow.querySelector('.panel');
   const primaryBtn = shadow.querySelector('#tvn-primary');
+  const autopilotBtn = shadow.querySelector('#tvn-autopilot');
   const extraBtn = shadow.querySelector('#tvn-extra');
   const settingsBtn = shadow.querySelector('#tvn-settings');
   const statusEl = shadow.querySelector('#tvn-status');
@@ -510,6 +529,9 @@
     shadow.querySelector('#tvn-model').value = s.model || DEFAULT_SETTINGS.model;
     shadow.querySelector('#tvn-thinking-enabled').checked = !!s.thinkingEnabled;
     shadow.querySelector('#tvn-reasoning-effort').value = s.reasoningEffort || DEFAULT_SETTINGS.reasoningEffort;
+    shadow.querySelector('#tvn-repeat-until-full').checked = !!s.repeatUntilFullMinutes;
+    shadow.querySelector('#tvn-finish-on-full').checked = !!s.finishOnFullMinutes;
+    shadow.querySelector('#tvn-mute-fallback').checked = !!s.muteAutoplayFallback;
     shadow.querySelector('#tvn-auto-next-course').checked = !!s.autoNextCourse;
     shadow.querySelector('#tvn-auto-quiz').checked = !!s.autoQuiz;
     shadow.querySelector('#tvn-auto-submit-quiz').checked = !!s.autoSubmitQuiz;
@@ -544,6 +566,9 @@
       model: shadow.querySelector('#tvn-model').value.trim() || DEFAULT_SETTINGS.model,
       thinkingEnabled: shadow.querySelector('#tvn-thinking-enabled').checked,
       reasoningEffort: shadow.querySelector('#tvn-reasoning-effort').value || DEFAULT_SETTINGS.reasoningEffort,
+      repeatUntilFullMinutes: shadow.querySelector('#tvn-repeat-until-full').checked,
+      finishOnFullMinutes: shadow.querySelector('#tvn-finish-on-full').checked,
+      muteAutoplayFallback: shadow.querySelector('#tvn-mute-fallback').checked,
       autoNextCourse: shadow.querySelector('#tvn-auto-next-course').checked,
       autoQuiz: shadow.querySelector('#tvn-auto-quiz').checked,
       autoSubmitQuiz: shadow.querySelector('#tvn-auto-submit-quiz').checked,
@@ -584,9 +609,16 @@
 
   // ==================== Level 1: 我的办公室 ====================
   function initOfficePage() {
-    primaryBtn.textContent = '开始全项目刷课';
+    primaryBtn.style.display = 'none';
+    autopilotBtn.textContent = '🚀 一键托管全部';
     extraBtn.style.display = 'inline-block';
     extraBtn.textContent = '选择模块';
+
+    const syncAutopilotUi = active => {
+      autopilotBtn.textContent = active ? '停止托管' : '🚀 一键托管全部';
+      autopilotBtn.className = active ? 'danger' : 'success';
+      autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    };
 
     const scanModules = () => {
       const buttons = [...document.querySelectorAll('#project-shixuetong-list .button-item')].filter(visible);
@@ -604,11 +636,24 @@
       const found = scanModules().find(m => m.id === target.id || m.title === target.title);
       if (!found) {
         saveQueue({ active: false });
+        syncAutopilotUi(false);
         showStatus('未找到待学习的模块入口，已暂停', { prefix: '⚠', tone: 'alert', syncTitle: true });
         return;
       }
       showStatus(`正在进入：${found.title.slice(0, 18)}...`, { prefix: '▶', syncTitle: true });
       found.el.click();
+    };
+
+    const enableAutopilotSettings = () => {
+      const cur = getSettings();
+      saveSettings({
+        repeatUntilFullMinutes: true,
+        finishOnFullMinutes: true,
+        muteAutoplayFallback: true,
+        autoNextCourse: true,
+        autoQuiz: true,
+        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
+      });
     };
 
     const openModulePicker = () => {
@@ -619,10 +664,10 @@
       }
       customBody.innerHTML = `
         <div class="modal-header">
-          <h2 class="modal-title">选择要顺序学习的项目模块</h2>
+          <h2 class="modal-title">选择要顺序托管的项目模块</h2>
           <button type="button" class="modal-close" id="tvn-pick-close">×</button>
         </div>
-        <div class="hint" style="margin-bottom:10px">将按勾选顺序依次进入每个模块，逐个刷完视频、可选用 DeepSeek 作答选择题，遇到小作文时弹窗让你选择生成或粘贴。</div>
+        <div class="hint" style="margin-bottom:10px">开启后将自动顺序刷完每个模块的所有视频（学时不满自动循环重播至满学时），自动进入随堂小测（DeepSeek 辅助），遇到验证码或小作文时及时提醒你处理。</div>
         <div class="module-list">
           ${mods.map((m, i) => `
             <label class="module-row">
@@ -632,7 +677,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="secondary" id="tvn-pick-cancel">取消</button>
-          <button type="button" id="tvn-pick-start">开始顺序学习</button>
+          <button type="button" class="success" id="tvn-pick-start">🚀 开始一键托管</button>
         </div>`;
       customBackdrop.classList.add('open');
       const close = () => customBackdrop.classList.remove('open');
@@ -640,6 +685,7 @@
       customBody.querySelector('#tvn-pick-cancel').onclick = close;
       customBody.querySelector('#tvn-pick-start').onclick = () => {
         requestNotifyPermission();
+        enableAutopilotSettings();
         const picked = [...customBody.querySelectorAll('input[type="checkbox"]:checked')]
           .map(cb => mods[Number(cb.dataset.idx)])
           .filter(Boolean)
@@ -660,22 +706,23 @@
           completedQuizzes: [],
           completedActivities: []
         });
+        syncAutopilotUi(true);
         launchModule(picked[0]);
       };
     };
 
     extraBtn.addEventListener('click', openModulePicker);
 
-    primaryBtn.addEventListener('click', () => {
+    autopilotBtn.addEventListener('click', () => {
       const q = getQueue();
       if (q.active && q.scope === 'all') {
         saveQueue({ active: false });
-        primaryBtn.textContent = '开始全项目刷课';
-        primaryBtn.setAttribute('aria-pressed', 'false');
-        showStatus('已停止全项目自动刷课', { prefix: '', syncTitle: true });
+        syncAutopilotUi(false);
+        showStatus('已停止全项目一键托管', { prefix: '', syncTitle: true });
         return;
       }
       requestNotifyPermission();
+      enableAutopilotSettings();
       const mods = scanModules();
       if (!mods.length) {
         showStatus('项目列表尚未加载完成，请稍后再试', { tone: 'alert' });
@@ -696,8 +743,7 @@
         completedQuizzes: [],
         completedActivities: []
       });
-      primaryBtn.textContent = '停止全项目刷课';
-      primaryBtn.setAttribute('aria-pressed', 'true');
+      syncAutopilotUi(true);
       launchModule(list[0]);
     });
 
@@ -713,19 +759,19 @@
         const nextIdx = q.modules.findIndex(m => !m.done);
         if (nextIdx === -1) {
           saveQueue({ active: false });
-          primaryBtn.textContent = '开始全项目刷课';
+          syncAutopilotUi(false);
           showStatus('所有选中项目模块均已完成', { prefix: '✓', tone: 'done', syncTitle: true });
           notifyUser('教师网学习助手', '所有选中的项目模块已全部完成！');
           return;
         }
         saveQueue({ currentModuleIndex: nextIdx });
-        primaryBtn.textContent = '停止全项目刷课';
-        primaryBtn.setAttribute('aria-pressed', 'true');
-        showStatus(`即将进入下一模块 (${nextIdx + 1}/${q.modules.length})...`, { prefix: '▶', syncTitle: true });
+        syncAutopilotUi(true);
+        showStatus(`托管中 · 即将进入下一模块 (${nextIdx + 1}/${q.modules.length})...`, { prefix: '▶', syncTitle: true });
         setTimeout(() => {
           if (getQueue().active) launchModule(q.modules[nextIdx]);
         }, 1200);
       } else if (mods.length) {
+        syncAutopilotUi(false);
         showStatus(`检测到 ${mods.length} 个进行中模块`);
       }
     }, 500);
@@ -733,12 +779,19 @@
 
   // ==================== Level 2: 学习计划（模块列表） ====================
   function initPlanPage() {
-    primaryBtn.textContent = '刷完本模块';
+    primaryBtn.style.display = 'none';
+    autopilotBtn.textContent = '🚀 一键托管本模块';
+
+    const syncAutopilotUi = active => {
+      autopilotBtn.textContent = active ? '停止托管' : '🚀 一键托管本模块';
+      autopilotBtn.className = active ? 'danger' : 'success';
+      autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    };
 
     const scanPlanTasks = () => {
       const seenCourse = new Set();
       const courses = [];
-      for (const a of document.querySelectorAll('a[href*="intoSelectCourseVideo"]')) {
+      for (const a of document.querySelectorAll('a[href*="intoSelectCourseVideo"], a[href*="intoSelectCourseUrlVideo"], a[href*="courseIntoSelectCourseAiVideo"]')) {
         if (!visible(a)) continue;
         const href = a.href;
         const qs = new URLSearchParams(new URL(href).search);
@@ -776,7 +829,7 @@
       const nextCourse = courses.find(c => !c.done && !q.completedCourses.includes(c.key));
       if (nextCourse) {
         const doneCount = courses.filter(c => c.done || q.completedCourses.includes(c.key)).length;
-        showStatus(`正在进入课程 (${doneCount + 1}/${courses.length})：${nextCourse.title.slice(0, 14)}`, {
+        showStatus(`托管中 · 正在进入课程 (${doneCount + 1}/${courses.length})：${nextCourse.title.slice(0, 14)}`, {
           prefix: '▶',
           syncTitle: true
         });
@@ -819,29 +872,35 @@
       }
 
       saveQueue({ active: false });
-      primaryBtn.textContent = '刷完本模块';
-      primaryBtn.setAttribute('aria-pressed', 'false');
+      syncAutopilotUi(false);
       showStatus('本模块所有课程与活动已全部处理完成', { prefix: '✓', tone: 'done', syncTitle: true });
       notifyUser('教师网学习助手', '当前学习模块的所有课程与活动已完成！');
     };
 
-    primaryBtn.addEventListener('click', () => {
+    autopilotBtn.addEventListener('click', () => {
       const q = getQueue();
       if (q.active) {
         saveQueue({ active: false });
-        primaryBtn.textContent = '刷完本模块';
-        primaryBtn.setAttribute('aria-pressed', 'false');
-        showStatus('已停止模块自动学习', { prefix: '', syncTitle: true });
+        syncAutopilotUi(false);
+        showStatus('已停止模块一键托管', { prefix: '', syncTitle: true });
         return;
       }
       requestNotifyPermission();
+      const cur = getSettings();
+      saveSettings({
+        repeatUntilFullMinutes: true,
+        finishOnFullMinutes: true,
+        muteAutoplayFallback: true,
+        autoNextCourse: true,
+        autoQuiz: true,
+        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
+      });
       saveQueue({
         active: true,
         scope: q.scope === 'all' && q.modules.length ? 'all' : 'module',
         planUrl: location.href
       });
-      primaryBtn.textContent = '停止模块刷课';
-      primaryBtn.setAttribute('aria-pressed', 'true');
+      syncAutopilotUi(true);
       advancePlan();
     });
 
@@ -853,10 +912,10 @@
       clearInterval(poll);
       const q = getQueue();
       if (q.active) {
-        primaryBtn.textContent = '停止模块刷课';
-        primaryBtn.setAttribute('aria-pressed', 'true');
+        syncAutopilotUi(true);
         advancePlan();
       } else {
+        syncAutopilotUi(false);
         const todoCourses = courses.filter(c => !c.done).length;
         const todoActs = activities.filter(a => !a.done).length;
         showStatus(`待学课程 ${todoCourses}/${courses.length} · 活动 ${todoActs}/${activities.length}`);
@@ -887,8 +946,49 @@
     let verification = null;
     let quizTransition = null;
     let loadingSince = 0;
+    let lastRefreshAt = 0;
+    let replayCycles = 0;
     let nativeAutoplay = false;
     let initialSelection = false;
+
+    const syncVideoAutopilotUi = () => {
+      const active = getQueue().active;
+      autopilotBtn.textContent = active ? '停止托管' : '🚀 一键托管';
+      autopilotBtn.className = active ? 'danger' : 'success';
+      autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    };
+    syncVideoAutopilotUi();
+
+    function readCourseMinutes() {
+      const minEl = document.querySelector('#courseStudyMinutesNumber');
+      const bestEl = document.querySelector('#courseStudyBestMinutesNumber');
+      if (!minEl || !bestEl) return { minutes: 0, best: 0, tracked: false };
+      const minutes = parseFloat(minEl.textContent.trim());
+      const best = parseFloat(bestEl.textContent.trim());
+      if (!Number.isFinite(minutes) || !Number.isFinite(best) || best <= 0) {
+        return { minutes: 0, best: 0, tracked: false };
+      }
+      return { minutes, best, tracked: true };
+    }
+
+    function maybeRefreshStudyTime(force = false) {
+      const now = performance.now();
+      if (!force && now - lastRefreshAt < 60_000) return;
+      const refreshBtn = document.querySelector('.refreshTime, button.refresh-time') ||
+        [...document.querySelectorAll('button, a')].find(el => el.textContent.trim() === '刷新学习时间');
+      if (refreshBtn && visible(refreshBtn)) {
+        lastRefreshAt = now;
+        refreshBtn.click();
+      }
+    }
+
+    function pickReplayRow(videos) {
+      if (!videos.length) return null;
+      if (videos.length > 1 && /推介片|导学|简介/.test(videos[0].textContent)) {
+        return videos[1];
+      }
+      return videos[0];
+    }
 
     function readNativeAutoplay() {
       try {
@@ -981,6 +1081,7 @@
       if (stopQueue) saveQueue({ active: false });
       primaryBtn.textContent = '开启连播';
       primaryBtn.setAttribute('aria-pressed', 'false');
+      syncVideoAutopilotUi();
       if (statusEl.textContent !== message) statusEl.textContent = message;
       setTone(alert ? 'alert' : done ? 'done' : '');
       document.title = alert
@@ -1008,7 +1109,7 @@
       row.click();
     }
 
-    function finishCourseAndAdvance(rows) {
+    function finishCourseAndAdvance(rows, doneMessage = '') {
       const settings = getSettings();
       const q = getQueue();
       // Check if an unfinished 课堂小测 (type_6) exists and autoQuiz is enabled (only when queue is active or user enabled quiz assist in queue)
@@ -1039,7 +1140,7 @@
         const targetPlan = q.planUrl || planNavHref;
         saveQueue({ completedCourses: pushUnique(q.completedCourses, currentCourseKey) });
         if (targetPlan) {
-          stop('本课程已完成，正在返回模块切换下一门课...', { done: true });
+          stop(doneMessage ? `${doneMessage}，正在切换下一门课...` : '本课程已完成，正在返回模块切换下一门课...', { done: true });
           setTimeout(() => {
             if (getQueue().active) location.href = targetPlan;
           }, 1500);
@@ -1047,7 +1148,7 @@
         }
       }
 
-      stop('已播放到课程最后一个视频', { done: true });
+      stop(doneMessage || '已播放到课程最后一个视频', { done: true });
     }
 
     function stepQuizTransition() {
@@ -1242,13 +1343,43 @@
 
       initialSelection = false;
       playback ??= { row: active, video, source, attempted: false, endedAt: 0, confirmedAt: 0 };
+
+      const studyProgress = readCourseMinutes();
+      const settings = getSettings();
+      const queueActive = getQueue().active;
+
+      if (studyProgress.tracked && settings.finishOnFullMinutes && studyProgress.minutes >= studyProgress.best) {
+        finishCourseAndAdvance(rows, `本课已达学时上限 (${studyProgress.minutes}/${studyProgress.best} 分钟)`);
+        return;
+      }
+
       if (playback.endedAt) {
         const next = videos[videos.indexOf(active) + 1];
         const elapsed = performance.now() - (playback.confirmedAt || playback.endedAt);
         show('视频已结束，正在等待切换');
         if (elapsed < 900) return;
         if (!next) {
-          finishCourseAndAdvance(rows);
+          maybeRefreshStudyTime(true);
+          const fresh = readCourseMinutes();
+          if (settings.repeatUntilFullMinutes && fresh.tracked && fresh.minutes < fresh.best) {
+            const replayRow = pickReplayRow(videos);
+            replayCycles++;
+            if (replayRow && replayRow !== active) {
+              show(`学时未满 (${fresh.minutes}/${fresh.best} 分钟)，自动循环重播第 ${replayCycles} 轮`);
+              select(replayRow);
+            } else if (replayRow === active && video) {
+              playback.endedAt = 0;
+              playback.confirmedAt = 0;
+              playback.attempted = false;
+              video.currentTime = 0;
+              show(`学时未满 (${fresh.minutes}/${fresh.best} 分钟)，从头重播补足学时`);
+              video.play().catch(() => {});
+            } else {
+              finishCourseAndAdvance(rows);
+            }
+          } else {
+            finishCourseAndAdvance(rows);
+          }
         } else if (nativeAutoplay) {
           if (elapsed > 8000) stop('站点未切换视频，请手动选择下一节', { alert: true });
         } else {
@@ -1261,10 +1392,16 @@
         stop('视频加载失败，请在播放器中重试', { alert: true });
       } else if (!video.paused) {
         playback.attempted = true;
+        maybeRefreshStudyTime(false);
         if (document.hidden) {
           show('页面已隐藏，请保持本窗口可见以继续计时', '⚠', 'alert');
+        } else if (studyProgress.tracked) {
+          const curIdx = videos.indexOf(active) + 1;
+          const label = queueActive ? '托管中' : '连播已开启';
+          const cycleNote = replayCycles > 0 ? ` · 补学第${replayCycles}轮` : '';
+          show(`${label} · ${studyProgress.minutes}/${studyProgress.best}分钟 (${curIdx}/${videos.length}${cycleNote})`);
         } else {
-          show('连播已开启');
+          show(queueActive ? '托管中' : '连播已开启');
         }
       } else if (video.ended || playback.attempted) {
         show('点击播放器继续，播完后将切换', '⚠', 'alert');
@@ -1273,7 +1410,15 @@
         show('正在启动播放');
         const request = playback;
         video.play().catch(() => {
-          if (playback === request) show('点击播放器开始，播完后将切换', '⚠', 'alert');
+          if (playback !== request) return;
+          if (settings.muteAutoplayFallback && !video.muted) {
+            video.muted = true;
+            video.play().catch(() => {
+              if (playback === request) show('点击播放器开始，播完后将切换', '⚠', 'alert');
+            });
+          } else {
+            show('点击播放器开始，播完后将切换', '⚠', 'alert');
+          }
         });
       } else if (performance.now() - loadingSince > playerTimeout) {
         stop('视频未就绪，请在播放器中重试', { alert: true });
@@ -1326,6 +1471,32 @@
       startPlaybackLoop();
     });
 
+    autopilotBtn.addEventListener('click', () => {
+      const curQ = getQueue();
+      if (curQ.active) {
+        stop('已停止一键托管', { stopQueue: true });
+        return;
+      }
+      requestNotifyPermission();
+      const cur = getSettings();
+      saveSettings({
+        repeatUntilFullMinutes: true,
+        finishOnFullMinutes: true,
+        muteAutoplayFallback: true,
+        autoNextCourse: true,
+        autoQuiz: true,
+        autoSubmitQuiz: cur.autoSubmitQuiz || !!cur.apiKey
+      });
+      const planNavHref = document.querySelector('a[href*="intoStudentStudy"]')?.href || '';
+      saveQueue({
+        active: true,
+        scope: curQ.scope === 'all' && curQ.modules.length ? 'all' : 'module',
+        planUrl: curQ.planUrl || planNavHref
+      });
+      syncVideoAutopilotUi();
+      if (!timer) startPlaybackLoop();
+    });
+
     // If arriving from an active module queue: check whether we just came back from 课堂小测
     const q = getQueue();
     if (q.active) {
@@ -1364,6 +1535,20 @@
   // ==================== Level 3b: 随堂小测（选择题 DeepSeek 答题） ====================
   function initQuizPage() {
     primaryBtn.textContent = 'DeepSeek 答题';
+    const syncQuizAutopilotUi = () => {
+      const active = getQueue().active;
+      autopilotBtn.style.display = active ? 'inline-block' : 'none';
+      autopilotBtn.textContent = '停止托管';
+      autopilotBtn.className = 'danger';
+      autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    };
+    syncQuizAutopilotUi();
+    autopilotBtn.addEventListener('click', () => {
+      saveQueue({ active: false });
+      syncQuizAutopilotUi();
+      showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+    });
+
     extraBtn.style.display = 'inline-block';
     extraBtn.textContent = '返回课程';
     extraBtn.addEventListener('click', () => {
@@ -1550,6 +1735,20 @@
     const actKey = qs.get('activityLinkId') || qs.get('activityId') || qs.get('id') || location.href;
 
     primaryBtn.textContent = '小作文助手';
+    const syncActivityAutopilotUi = () => {
+      const active = getQueue().active;
+      autopilotBtn.style.display = active ? 'inline-block' : 'none';
+      autopilotBtn.textContent = '停止托管';
+      autopilotBtn.className = 'danger';
+      autopilotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    };
+    syncActivityAutopilotUi();
+    autopilotBtn.addEventListener('click', () => {
+      saveQueue({ active: false });
+      syncActivityAutopilotUi();
+      showStatus('已停止一键托管', { prefix: '', syncTitle: true });
+    });
+
     extraBtn.style.display = 'inline-block';
     extraBtn.textContent = '跳过并返回';
 

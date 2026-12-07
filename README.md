@@ -1,106 +1,139 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Teacher Video Next — Auto-next playback, multi-module progression, and DeepSeek study assistant for teacher.com.cn">
+  <img src="assets/banner.svg" alt="Teacher Video Next — Shixuetong / teacher.com.cn One-Click Autopilot &amp; DeepSeek Study Assistant">
 </p>
 
-<h1 align="center">Teacher.com.cn Auto-Next &amp; DeepSeek Study Assistant</h1>
+<h1 align="center">Teacher.com.cn (Shixuetong) Autopilot &amp; DeepSeek Study Assistant</h1>
 
-<p align="center">Project → Module → Video → Quiz → Essay. Safe captcha alerts. Bring your own DeepSeek API.</p>
+<p align="center">One-click autopilot for China Teacher Continuing Education (全国中小学教师继续教育网 / 师学通) · Loop until full minutes · Safe captcha alerts · BYOK DeepSeek API</p>
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
-  <a href="https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js">Install Userscript</a> ·
+  <a href="https://greasyfork.org/zh-CN/scripts/609582">Greasy Fork</a> ·
+  <a href="https://scriptcat.org/zh-CN/script-show-page/9491">ScriptCat</a> ·
+  <a href="#supported-platforms">Supported Domains</a> ·
   <a href="#what-it-does">Features</a> ·
-  <a href="#how-it-works">Workflow</a> ·
-  <a href="#deepseek-setup">DeepSeek API</a> ·
-  <a href="#visibility-tip">Visibility Tip</a>
+  <a href="#security-comparison">Security</a> ·
+  <a href="#faq">FAQ</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/EazyLee30/teacher-video-next/actions/workflows/ci.yml"><img src="https://github.com/EazyLee30/teacher-video-next/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
   <a href="https://github.com/EazyLee30/teacher-video-next/releases/latest"><img src="https://img.shields.io/github/v/release/EazyLee30/teacher-video-next?style=flat-square&amp;label=Release" alt="Latest release"></a>
-  <a href="https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js"><img src="https://img.shields.io/badge/Install-Tampermonkey-1e40af?style=flat-square&amp;logo=tampermonkey&amp;logoColor=white" alt="Install in Tampermonkey"></a>
+  <a href="https://greasyfork.org/zh-CN/scripts/609582"><img src="https://img.shields.io/badge/Greasy%20Fork-Install-670000?style=flat-square" alt="Install on Greasy Fork"></a>
+  <a href="https://scriptcat.org/zh-CN/script-show-page/9491"><img src="https://img.shields.io/badge/ScriptCat-Install-2563eb?style=flat-square" alt="Install on ScriptCat"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2d7564?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/AI-DeepSeek%20BYOK-0ea5e9?style=flat-square" alt="DeepSeek BYOK">
 </p>
 
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
-**Teacher Video Next** (`教师网课程连播与学习助手`) is a userscript for `teacher.com.cn` that orchestrates sequential playback across **My Office → Study Plans (Modules) → Course Videos → Multiple-Choice Quizzes → Essay Assignments**. It alerts you whenever manual verification is required (resuming only after the platform confirms verification succeeded), and lets you configure your own **DeepSeek API Key** inside an in-page popup for multiple-choice quizzes and optional essay drafting.
+**Teacher Video Next** (`师学通 / 教师网课程一键托管与学习助手`) is a free, open-source MIT userscript for **China Teacher Continuing Education Network / Shixuetong (`全国中小学教师继续教育网` / `师学通`, `teacher.com.cn`)**. Using wildcard matching for **`office.teacher.com.cn`** and **all `*.stu.teacher.com.cn` subdomains** (including 2026 training projects such as `cn2026*.stu.teacher.com.cn`, `tn*.stu.teacher.com.cn`, and `cr*.stu.teacher.com.cn`), it automates hands-free progression across **My Office → Study Plans (Modules) → Course Videos → Loop-Until-Full-Minutes Replay → Multiple-Choice Quizzes → Essay Assignments**, with zero obfuscation, zero tracking, and strict compliance boundaries.
 
 ## Quickstart
 
-1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), or [ScriptCat](https://docs.scriptcat.org/).
-2. Click the one-click install link:
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), [ScriptCat](https://docs.scriptcat.org/), or [Violentmonkey](https://violentmonkey.github.io/).
+2. Install **v2.1.0** from any official auto-synced channel:
 
-   **[Install `teacher-video-next.user.js` (v2.0.1)](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js)**
+| Distribution Channel | Auto-Update | Link |
+| --- | --- | --- |
+| **Greasy Fork** (Recommended) | Yes (GitHub Webhook) | [Install from Greasy Fork (#609582)](https://greasyfork.org/zh-CN/scripts/609582) |
+| **ScriptCat** (Recommended in China) | Yes (GitHub Webhook) | [Install from ScriptCat (#9491)](https://scriptcat.org/zh-CN/script-show-page/9491) |
+| **GitHub Raw** | Direct source | [Install `teacher-video-next.user.js`](https://raw.githubusercontent.com/EazyLee30/teacher-video-next/main/teacher-video-next.user.js) |
 
-3. Click **⚙ DeepSeek** in the bottom-right control bar to enter your own DeepSeek API Key and test connectivity.
-4. Start from whichever level you prefer:
-   - **My Office (`我的办公室`)**: Click **开始全项目刷课** (or **选择模块**) to run through every active project module in order.
-   - **Study Plan (`学习计划`)**: Click **刷完本模块** to progress through all unfinished courses and activities in the current module.
-   - **Course Video (`课程视频页`)**: Click **开启连播** to advance chapters inside the current course.
+3. *(Optional)* Click **⚙ DeepSeek** in the bottom-right control bar to add your own DeepSeek API Key (defaults to `deepseek-flash`) and click **测试连通性**.
+4. Click the green **One-Click Autopilot** button at any level and wait for completion:
+   - **My Office (`我的办公室`)**: Click **🚀 一键托管全部** (or **选择模块**) to run every selected project module in order.
+   - **Study Plan (`学习计划`)**: Click **🚀 一键托管本模块** to finish all unfinished video courses, quizzes, and assignments in the module.
+   - **Course Video (`课程视频页`)**: Click **🚀 一键托管** for full loop-until-90-min + auto-next autopilot, or **开启连播** for single-course playback.
 
 <details>
 <summary>Manual installation from source</summary>
 
-1. Open [`teacher-video-next.user.js`](teacher-video-next.user.js) and copy all contents.
-2. In Tampermonkey, click **Create a new script…**, paste the source, and save (`Cmd+S` / `Ctrl+S`).
+1. Open [`teacher-video-next.user.js`](teacher-video-next.user.js) and copy the full source.
+2. In Tampermonkey or ScriptCat, click **Create a new script…**, paste, and save (`Cmd+S` / `Ctrl+S`).
 
 </details>
 
+## Supported platforms
+
+Works out of the box across **all regional & annual Shixuetong (`teacher.com.cn`) subdomains** without editing the script:
+
+| Platform / Subdomain Pattern | Covered Routes | Examples |
+| --- | --- | --- |
+| **My Office (`我的办公室`)** | `https://office.teacher.com.cn/views/learningViews/myOffice/index.html*` | Project & study-circle launcher |
+| **Study Plans (`学习计划`)** | `https://*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | `cn202631006.stu.teacher.com.cn`, `tn2023*.stu.teacher.com.cn`, `cr2023*.stu.teacher.com.cn` |
+| **Course Videos (`课程视频`)** | `/course/intoSelectCourseVideo*`, `/course/intoSelectCourseUrlVideo*`, `/course/courseIntoSelectCourseAiVideo*` | Standard CC video, URL video, and AI course players |
+| **Course Quizzes (`随堂小测`)** | `https://*.stu.teacher.com.cn/courseTest/intoCourseTest*` | Single-choice & multiple-choice quizzes (`type_6`) |
+| **Essay Activities (`研修作业`)** | `https://*.stu.teacher.com.cn/activity/intoActivity*` | Layui `layedit` narrative & reflection essays (`#addJob`) |
+
 ## What it does
 
-| Layer | Route | Capability |
-| --- | --- | --- |
-| 1. My Office | `office.teacher.com.cn/.../myOffice/index.html*` | Detects all active project modules (`#project-shixuetong-list .button-item`), supports selecting specific modules or running all sequentially in a single tab without cross-`userId` cookie conflicts. |
-| 2. Study Plan | `*.stu.teacher.com.cn/studyPlan/intoStudentStudy*` | Scans unfinished required/elective courses (`未学习` / `学习中`), automatically skips `已完成` items, and transitions to `研修作业` after video courses finish. |
-| 3. Course Video | `*.stu.teacher.com.cn/course/intoSelectCourseVideo*` | Confirms natural completion modals, respects `isVedioAutoPlay`, alerts on `#codepop1`/`#codepop2`/`#codepop3` captchas (amber panel + tab title `⚠` + desktop Notification + chime), resumes only after site-confirmed verification, and opens unfinished `课堂小测` (`type_6`) before returning to the module plan. |
-| 4. Quizzes | `*.stu.teacher.com.cn/courseTest/intoCourseTest*` | Parses single-choice (`radio`) and multi-choice (`checkbox`) questions, calls your configured DeepSeek API to fill answers, and supports either manual review or automatic submit & return. |
-| 5. Essay Assignments | `*.stu.teacher.com.cn/activity/intoActivity*` | Opens an interactive choice popup on `#addJob` essay forms: generate an editable draft with DeepSeek, switch to the clean manual paste tab, save draft, submit explicitly, or skip to continue the queue. Never submits essays behind your back. |
+- **One-Click Autopilot (`🚀 一键托管`)**: Enables loop-until-full-minutes, auto-finish-at-cap, muted autoplay fallback, automatic course/module switching, and DeepSeek quiz assist in a single click.
+- **Loop Until Full Countable Minutes (`未满学时自动循环补学`)**: Many Shixuetong courses have total video lengths shorter than the required cap (for example, all 5 videos end at `65 / 90` minutes). The script reads `#courseStudyMinutesNumber` vs. `#courseStudyBestMinutesNumber`, refreshes study time periodically, skips intro/trailer videos (`推介片` / `导学`), and replays main lessons until the course hits `90 / 90` minutes—then immediately advances to the quiz or next course.
+- **Muted Autoplay Fallback (`静音自动播兜底`)**: If the browser blocks unmuted `video.play()` with `NotAllowedError`, automatically mutes the video element and retries playback cleanly.
+- **Multi-Module Single-Tab Queue**: Runs modules sequentially in one tab so different `userId` study circles on `*.stu.teacher.com.cn` never overwrite each other's session cookies.
+- **Safe Captcha Alerts & Verified-Only Resume**: Detects `#codepop1`, `#codepop2`, and `#codepop3` dialogs immediately, alerts via amber panel + tab title `⚠` + desktop Notification + audible chime, dismisses the redundant `#codepop4` pause notice only after verification succeeds, and resumes playback only when the platform confirms verification passed.
+- **BYOK DeepSeek Quiz & Essay Assistant**: Parses single-choice (`radio`) and multi-choice (`checkbox`) questions via your own DeepSeek API (`deepseek-flash` default). On essay pages, always opens a choice popup letting you generate an editable draft with DeepSeek or switch to a clean manual paste tab—never submits essays silently.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    Office["1. My Office<br/>Projects &amp; Modules"] --> Plan["2. Study Plan<br/>Unfinished Courses"]
-    Plan --> Video["3. Course Video<br/>Auto-Next + Captcha Alert"]
-    Video --> Quiz["4. Course Quiz<br/>DeepSeek Multiple-Choice"]
+    Office["1. My Office<br/>🚀 One-Click Autopilot"] --> Plan["2. Study Plan<br/>Unfinished Courses"]
+    Plan --> Video["3. Course Video<br/>Auto-Next + Loop to Full Min"]
+    Video -->|"minutes < cap"| Video
+    Video -->|"minutes >= cap"| Quiz["4. Course Quiz<br/>DeepSeek Multiple-Choice"]
     Quiz --> Plan
-    Plan -->|All videos done| Essay["5. Essay Activity<br/>DeepSeek Draft or Manual Paste"]
+    Plan -->|"All courses done"| Essay["5. Essay Activity<br/>DeepSeek Draft or Manual Paste"]
     Essay --> Office
 ```
 
 ## DeepSeek setup
 
-Click **⚙ DeepSeek** on any matched page to open the Shadow DOM settings popup:
+Click **⚙ DeepSeek** on any matched page to configure the Shadow DOM settings popup:
 
-- **API Key**: Stored locally in Tampermonkey (`GM_setValue`), masked by default, with a direct link to [DeepSeek API Keys](https://platform.deepseek.com/api_keys).
-- **API Base URL**: Defaults to `https://api.deepseek.com` (calling `/chat/completions`; also compatible with custom OpenAI-format relays).
-- **Model**: Defaults to `deepseek-flash` (DeepSeek-V4.1-Flash-1017), with presets for `deepseek-v4-pro`, `deepseek-chat`, and `deepseek-reasoner`, plus optional `thinking` + `reasoning_effort` (`low` / `medium` / `high`) controls.
-- **Connectivity check**: Built-in **测试连通性** button validates your key before running quizzes or essays.
-- **Submission control**: Choose whether multiple-choice quizzes auto-submit after filling or pause for your review. Essay assignments always prompt you to pick DeepSeek generation vs. manual paste.
+- **API Key**: Stored strictly locally via `GM_setValue`, masked by default, with a direct link to [DeepSeek API Keys](https://platform.deepseek.com/api_keys).
+- **API Base URL**: Defaults to `https://api.deepseek.com` (calls `/chat/completions`; also compatible with custom OpenAI-format gateways).
+- **Model**: Defaults to `deepseek-flash` (DeepSeek-V4.1-Flash-1017), with presets for `deepseek-v4-pro`, `deepseek-chat`, and `deepseek-reasoner`, plus optional `thinking` and `reasoning_effort` (`low` / `medium` / `high`).
+- **Autopilot toggles**: Toggle loop-until-full-minutes, auto-finish at full minutes, muted autoplay fallback, auto-next course, and auto-quiz / auto-submit independently.
 
-## Boundaries & non-goals
+## Security comparison
 
-- **No captcha bypass**: Never reads `#codespan`, fills `#code`, or bypasses verification dialogs. Always waits for human verification and stops safely if a verification modal is closed unconfirmed.
-- **No visibility spoofing**: Never spoofs `document.hidden`, intercepts `visibilitychange`, or tampers with study timers or playback speed restrictions.
-- **No client-side answer scraping**: Quiz answers come from your configured DeepSeek API, not from tampering with platform scripts.
+Why inspect source before installing any `teacher.com.cn` userscript? Many closed-source or paid scripts obfuscate code, inject ads, or exfiltrate session cookies.
+
+| Audit Item | Teacher Video Next (`v2.1.0`) | Typical Closed / Paid Scripts |
+| --- | --- | --- |
+| **Source Code & License** | 100% readable plain JavaScript, MIT open-source | Often obfuscated or minified |
+| **Cost / Activation** | Completely free, no VIP code, no ads | Frequently paywalled or ad-injected |
+| **Cookie / Account Privacy** | Zero telemetry; never reads or transmits site cookies | Unverifiable remote servers |
+| **AI API Key Storage** | Local-only `GM_setValue`, sent solely to your configured endpoint | Shared proxy or server-side logging |
+| **Captcha & Timer Policy** | Alert + human verification + verified-only resume; no `document.hidden` spoofing | Risky timer/captcha tampering |
+| **Automated CI Testing** | Playwright Chromium E2E test suite + GitHub Actions CI | Rarely tested across updates |
 
 ## Visibility tip
 
-The site checks `document.hidden` (`visibilitychange`) and pauses timing when the tab is hidden, but does **not** pause on window blur:
+Shixuetong listens to `document.hidden` (`visibilitychange`) and pauses timing when a tab is hidden, but does **not** pause on `window.blur`:
 
-- Drag the learning tab into its **own standalone browser window** (resized to a corner or split screen, kept visible and unminimized).
-- Right-click the tab and choose **Mute site** for silent playback.
-- Because the script navigates sequentially in the same tab across modules, different `userId` study circles never collide.
+- Drag the learning tab into its **own standalone browser window**, resized to a corner or split screen (kept visible and unminimized).
+- Right-click the tab and choose **Mute site** if you prefer silent study.
+- Avoid opening two study circles with different `userId` values simultaneously in the same browser profile.
 
-## Verification
+## FAQ
 
-Verified with automated Playwright Chromium end-to-end tests covering:
-- Full 3-tier queue transitions (`myOffice` → `intoStudentStudy` → `intoSelectCourseVideo`)
-- Settings popup validation + DeepSeek API connectivity check + single/multi-choice quiz filling (manual review & auto-submit modes)
-- Essay assignment choice popup (DeepSeek draft generation into Layui `layedit` iframe + manual paste + draft save without silent submission)
-- All video/captcha regression cases (`modal`, `native`, `blocked`, `manual`, `toggle`, `plain`, `#codepop2` fail→pass with `#codepop4`, unconfirmed close guards, `#codepop1`)
+**Q: Does this work on 2026 training portals like `cn202631006.stu.teacher.com.cn`?**  
+Yes. The script matches `https://*.stu.teacher.com.cn/*` dynamically, covering 2026 (`cn2026*`) as well as `tn*` and `cr*` Shixuetong subdomains across standard, URL, and AI video routes.
+
+**Q: All videos in my course ended, but my study time is only `65/90` minutes. What happens?**  
+With **Loop until full minutes** enabled (on by default in `v2.1.0`), the script refreshes `#courseStudyMinutesNumber`, skips intro trailers, and replays lessons automatically until reaching `90/90` minutes, then moves on to the quiz or next course.
+
+**Q: Does this script automatically crack or bypass verification codes (captchas)?**  
+No. By design, it never reads `#codespan`, fills `#code`, or bypasses human verification. Instead, it immediately alerts you (amber UI, tab title `⚠`, desktop notification, chime) and resumes playback automatically only after the platform confirms verification passed.
+
+**Q: Is my DeepSeek API key safe?**  
+Yes. Your key stays in your browser's local userscript storage (`GM_setValue`) and is sent only to the `API Base URL` you configure (default `https://api.deepseek.com/chat/completions`).
+
+**Q: How do I stay updated automatically?**  
+Install via [Greasy Fork (#609582)](https://greasyfork.org/zh-CN/scripts/609582) or [ScriptCat (#9491)](https://scriptcat.org/zh-CN/script-show-page/9491). Both registries sync automatically from GitHub via official Webhooks whenever a new version is pushed.
 
 ## License
 
